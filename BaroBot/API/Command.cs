@@ -7,6 +7,7 @@
 
 namespace BaroBot.API
 {
+    using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
     using Discord.Commands;
@@ -102,7 +103,7 @@ namespace BaroBot.API
         /// <param name="arguments">The arguments provided by the user.</param>
         /// <param name="context">The context of the message.</param>
         /// <returns>A <see cref="Task"/> representing the result of the asynchronous operation.</returns>
-        public abstract Task Run(string[] arguments, SocketCommandContext context);
+        public abstract Task Run(ArraySegment<string> arguments, SocketCommandContext context);
 
         /// <summary>
         /// Attempts to register the command.

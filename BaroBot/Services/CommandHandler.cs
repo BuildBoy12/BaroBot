@@ -56,7 +56,7 @@ namespace BaroBot.Services
 
             try
             {
-                await command.Run(arguments, context);
+                await command.Run(arguments.Segment(1), context);
             }
             catch (Exception e)
             {

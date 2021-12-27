@@ -5,9 +5,11 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
+using Discord.WebSocket;
+
 namespace BaroBot.Commands
 {
-    using System.Linq;
+    using System;
     using System.Threading.Tasks;
     using BaroBot.API;
     using Discord;
@@ -39,24 +41,24 @@ namespace BaroBot.Commands
         public override string Category { get; set; } = "Administrative";
 
         /// <inheritdoc/>
-        public override async Task Run(string[] arguments, SocketCommandContext context)
+        public override async Task Run(ArraySegment<string> arguments, SocketCommandContext context)
         {
-            var guild = context.Guild;
+            SocketGuild guild = context.Guild;
             if (guild == null)
             {
                 await context.Message.ReplyAsync("You must use this command in a server!");
                 return;
             }
 
-            if (arguments.Length == 1)
+            if (arguments.Count == 0)
             {
                 await context.Message.ReplyAsync("Specify the name of the category.");
                 return;
             }
 
-            string name = string.Join(' ', arguments.Skip(1));
+            string name = string.Join(' ', arguments);
 
-            RestRole role = await guild.CreateRoleAsync(name, isMentionable: false, permissions: GuildPermissions.None);
+            RestRole role = await guild.CreateRoleAsync(name, isMentionable: true, permissions: GuildPermissions.None);
 
             RestCategoryChannel category = await guild.CreateCategoryChannelAsync(name);
             RestTextChannel textChannel = await guild.CreateTextChannelAsync("game-owners", properties =>

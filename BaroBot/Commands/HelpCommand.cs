@@ -42,15 +42,15 @@ namespace BaroBot.Commands
         public override string Category { get; set; } = "Base";
 
         /// <inheritdoc />
-        public override async Task Run(string[] arguments, SocketCommandContext context)
+        public override async Task Run(ArraySegment<string> arguments, SocketCommandContext context)
         {
-            if (arguments.Length == 1)
+            if (arguments.Count == 0)
             {
                 await SendBaseHelpMsg(context);
                 return;
             }
 
-            Command command = Get(arguments[1]);
+            Command command = Get(arguments.At(0));
             if (command == null || (command.IsStaff && !context.User.IsStaff()))
             {
                 await SendBaseHelpMsg(context);

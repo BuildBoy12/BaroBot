@@ -71,6 +71,7 @@ namespace BaroBot
             Config.Commands.GenerateCategoryCommand.TryRegister();
             Config.Commands.HelpCommand.TryRegister();
             Config.Commands.PingCommand.TryRegister();
+            Config.Commands.ReloadCommands.TryRegister();
 
             Command.ReloadCommands();
         }

@@ -7,6 +7,7 @@
 
 namespace BaroBot.API
 {
+    using System;
     using System.Linq;
     using Discord.WebSocket;
 
@@ -98,5 +99,28 @@ namespace BaroBot.API
 
             return false;
         }
+
+        /// <summary>
+        /// Gets the element at the specified index.
+        /// </summary>
+        /// <param name="segment">The segment to get the element from.</param>
+        /// <param name="index">The index of the element.</param>
+        /// <typeparam name="T">The <see cref="Type"/> of the array.</typeparam>
+        /// <returns>The element at the specified index with respect to the <see cref="ArraySegment{T}"/>'s <see cref="ArraySegment{T}.Offset"/>.</returns>
+        public static T At<T>(this ArraySegment<T> segment, int index)
+        {
+            if (segment.Array == null)
+                throw new ArgumentNullException(nameof(segment));
+            return segment.Array[segment.Offset + index];
+        }
+
+        /// <summary>
+        /// Creates a new <see cref="ArraySegment{T}"/> based off of an <see cref="Array"/>.
+        /// </summary>
+        /// <param name="array">The array to make the segment from.</param>
+        /// <param name="offset">The offset of the segment.</param>
+        /// <typeparam name="T">The <see cref="Type"/> of the array.</typeparam>
+        /// <returns>The new <see cref="ArraySegment{T}"/> based off of the provided <see cref="Array"/>.</returns>
+        public static ArraySegment<T> Segment<T>(this T[] array, int offset) => new ArraySegment<T>(array, offset, array.Length - offset);
     }
 }

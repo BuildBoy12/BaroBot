@@ -15,7 +15,7 @@ namespace BaroBot.Configs
     public class Commands
     {
         /// <summary>
-        /// Gets or sets a configurable <see cref="Commands.HelpCommand"/> instance.
+        /// Gets or sets a configurable <see cref="Commands.GenerateCategoryCommand"/> instance.
         /// </summary>
         public GenerateCategoryCommand GenerateCategoryCommand { get; set; } = new GenerateCategoryCommand();
 
@@ -28,5 +28,10 @@ namespace BaroBot.Configs
         /// Gets or sets a configurable <see cref="Commands.PingCommand"/> instance.
         /// </summary>
         public PingCommand PingCommand { get; set; } = new PingCommand();
+
+        /// <summary>
+        /// Gets or sets a configurable <see cref="Commands.ReloadCommands"/> instance.
+        /// </summary>
+        public ReloadCommands ReloadCommands { get; set; } = new ReloadCommands();
     }
 }

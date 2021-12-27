@@ -43,7 +43,7 @@ namespace BaroBot.Commands
         public string Response { get; set; } = "Pong! {Latency}ms";
 
         /// <inheritdoc/>
-        public override async Task Run(string[] arguments, SocketCommandContext context)
+        public override async Task Run(ArraySegment<string> arguments, SocketCommandContext context)
         {
             await context.Channel.SendMessageAsync(Response.Replace("{Latency}", Startup.Client.Latency.ToString()));
         }
