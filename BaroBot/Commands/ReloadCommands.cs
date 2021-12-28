@@ -8,6 +8,7 @@
 using System;
 using System.Threading.Tasks;
 using BaroBot.API;
+using Discord;
 using Discord.Commands;
 
 namespace BaroBot.Commands
@@ -37,10 +38,10 @@ namespace BaroBot.Commands
         public override string Category { get; set; } = "Development";
 
         /// <inheritdoc/>
-        public override Task Run(ArraySegment<string> arguments, SocketCommandContext context)
+        public override async Task Run(ArraySegment<string> arguments, SocketCommandContext context)
         {
             ReloadCommands();
-            return Task.CompletedTask;
+            await context.Message.ReplyAsync("Done!");
         }
     }
 }

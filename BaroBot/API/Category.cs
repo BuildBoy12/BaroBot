@@ -115,6 +115,12 @@ namespace BaroBot.API
         }
 
         /// <summary>
+        /// Returns all stored category instances.
+        /// </summary>
+        /// <returns>All category instances.</returns>
+        public static IReadOnlyCollection<Category> GetAll() => categories.AsReadOnly();
+
+        /// <summary>
         /// Deletes the category and all the channels within it.
         /// </summary>
         /// <returns>Whether the category was successfully wiped.</returns>

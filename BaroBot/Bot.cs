@@ -62,6 +62,7 @@ namespace BaroBot
                 {
                     LogLevel = LogSeverity.Verbose,
                     MessageCacheSize = 1000,
+                    GatewayIntents = GatewayIntents.All,
                 })).AddSingleton<CommandHandler>()
                 .AddSingleton<Startup>()
                 .AddSingleton(Config);
@@ -74,6 +75,7 @@ namespace BaroBot
             Config.Commands.PingCommand.TryRegister();
             Config.Commands.ReloadCommands.TryRegister();
             Config.Commands.RemoveCategoryCommand.TryRegister();
+            Config.Commands.RoleCommand.TryRegister();
 
             Command.ReloadCommands();
         }

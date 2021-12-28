@@ -38,5 +38,10 @@ namespace BaroBot.Configs
         /// Gets or sets a configurable <see cref="RemoveCategoryCommand"/> instance.
         /// </summary>
         public RemoveCategoryCommand RemoveCategoryCommand { get; set; } = new RemoveCategoryCommand();
+
+        /// <summary>
+        /// Gets or sets a configurable <see cref="RoleCommand"/> instance.
+        /// </summary>
+        public RoleCommand RoleCommand { get; set; } = new RoleCommand();
     }
 }
