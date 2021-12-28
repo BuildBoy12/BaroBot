@@ -30,9 +30,9 @@ namespace BaroBot.Configs
         public PingCommand PingCommand { get; set; } = new PingCommand();
 
         /// <summary>
-        /// Gets or sets a configurable <see cref="Commands.ReloadCommands"/> instance.
+        /// Gets or sets a configurable <see cref="ReloadCommand"/> instance.
         /// </summary>
-        public ReloadCommands ReloadCommands { get; set; } = new ReloadCommands();
+        public ReloadCommand ReloadCommand { get; set; } = new ReloadCommand();
 
         /// <summary>
         /// Gets or sets a configurable <see cref="RemoveCategoryCommand"/> instance.

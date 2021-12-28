@@ -27,7 +27,7 @@ namespace BaroBot
         /// <summary>
         /// Gets a static instance of the <see cref="BaroBot.Config"/> class.
         /// </summary>
-        public static Config Config { get; private set; }
+        public static Config Config { get; internal set; }
 
         /// <summary>
         /// Entry point for initialization of all bot modules and services.
@@ -46,7 +46,7 @@ namespace BaroBot
 
             var services = new ServiceCollection();
             ConfigureServices(services);
-            ConfigureCommands();
+            Command.ReloadCommands();
             Category.Read();
 
             var provider = services.BuildServiceProvider();
@@ -66,18 +66,6 @@ namespace BaroBot
                 })).AddSingleton<CommandHandler>()
                 .AddSingleton<Startup>()
                 .AddSingleton(Config);
-        }
-
-        private void ConfigureCommands()
-        {
-            Config.Commands.GenerateCategoryCommand.TryRegister();
-            Config.Commands.HelpCommand.TryRegister();
-            Config.Commands.PingCommand.TryRegister();
-            Config.Commands.ReloadCommands.TryRegister();
-            Config.Commands.RemoveCategoryCommand.TryRegister();
-            Config.Commands.RoleCommand.TryRegister();
-
-            Command.ReloadCommands();
         }
     }
 }

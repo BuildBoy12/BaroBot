@@ -81,6 +81,7 @@ namespace BaroBot.API
         /// </summary>
         public static void ReloadCommands()
         {
+            RegisterCommands();
             AvailableCommands.Clear();
             foreach (Command command in Commands.Values)
             {
@@ -134,6 +135,20 @@ namespace BaroBot.API
             }
 
             return true;
+        }
+
+        private static void RegisterCommands()
+        {
+            Commands.Clear();
+            CommandAliases.Clear();
+
+            var commands = Bot.Config.Commands;
+            commands.GenerateCategoryCommand.TryRegister();
+            commands.HelpCommand.TryRegister();
+            commands.PingCommand.TryRegister();
+            commands.ReloadCommand.TryRegister();
+            commands.RemoveCategoryCommand.TryRegister();
+            commands.RoleCommand.TryRegister();
         }
     }
 }
