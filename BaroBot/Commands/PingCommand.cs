@@ -5,14 +5,14 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-using System;
-using System.Threading.Tasks;
-using BaroBot.API;
-using BaroBot.Services;
-using Discord.Commands;
-
 namespace BaroBot.Commands
 {
+    using System;
+    using System.Threading.Tasks;
+    using BaroBot.API;
+    using BaroBot.Services;
+    using Discord.Commands;
+
     /// <inheritdoc />
     public class PingCommand : Command
     {

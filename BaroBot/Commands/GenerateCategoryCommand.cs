@@ -5,16 +5,16 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-using System;
-using System.Threading.Tasks;
-using BaroBot.API;
-using Discord;
-using Discord.Commands;
-using Discord.Rest;
-using Discord.WebSocket;
-
 namespace BaroBot.Commands
 {
+    using System;
+    using System.Threading.Tasks;
+    using BaroBot.API;
+    using Discord;
+    using Discord.Commands;
+    using Discord.Rest;
+    using Discord.WebSocket;
+
     /// <inheritdoc/>
     public class GenerateCategoryCommand : Command
     {

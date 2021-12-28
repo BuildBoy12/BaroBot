@@ -15,6 +15,11 @@ namespace BaroBot.Configs
     public class Commands
     {
         /// <summary>
+        /// Gets or sets a configurable <see cref="Commands.EmilCommand"/> instance.
+        /// </summary>
+        public EmilCommand EmilCommand { get; set; } = new EmilCommand();
+
+        /// <summary>
         /// Gets or sets a configurable <see cref="Commands.GenerateCategoryCommand"/> instance.
         /// </summary>
         public GenerateCategoryCommand GenerateCategoryCommand { get; set; } = new GenerateCategoryCommand();

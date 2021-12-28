@@ -5,18 +5,18 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using BaroBot.API;
-using Discord;
-using Discord.Commands;
-using Discord.WebSocket;
-
 namespace BaroBot.Commands
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Text;
+    using System.Threading.Tasks;
+    using BaroBot.API;
+    using Discord;
+    using Discord.Commands;
+    using Discord.WebSocket;
+
     /// <inheritdoc />
     public class HelpCommand : Command
     {
@@ -77,14 +77,14 @@ namespace BaroBot.Commands
                     continue;
                 }
 
-                if (kvp.Value.All(command => command.IsStaff && !ctx.User.IsStaff()))
+                if (kvp.Value.All(command => command.IsHidden || (command.IsStaff && !ctx.User.IsStaff())))
                     continue;
 
                 commandList.AppendLine().AppendLine().Append(kvp.Key.Bold().Underline());
                 AppendCommands(ref commandList, kvp.Value, ctx.User);
             }
 
-            if (withoutCategory.Count > 0)
+            if (withoutCategory.Count > 0 && !withoutCategory.All(command => command.IsHidden || (command.IsStaff && !ctx.User.IsStaff())))
             {
                 commandList.AppendLine().AppendLine().Append(Bot.Config.Translations.Uncategorized.Bold().Underline());
                 AppendCommands(ref commandList, withoutCategory, ctx.User);
@@ -101,7 +101,7 @@ namespace BaroBot.Commands
         {
             foreach (Command command in commands)
             {
-                if (command.IsStaff && !socketUser.IsStaff())
+                if (command.IsHidden || (command.IsStaff && !socketUser.IsStaff()))
                     continue;
 
                 stringBuilder.AppendLine().Append(command.Name.Bold()).Append(" ").Append(command.Description);

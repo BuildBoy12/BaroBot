@@ -56,6 +56,11 @@ namespace BaroBot.API
         public abstract string Category { get; set; }
 
         /// <summary>
+        /// Gets or sets a value indicating whether the command should be displayed in the help menu.
+        /// </summary>
+        public virtual bool IsHidden { get; set; }
+
+        /// <summary>
         /// Gets a sorted collection of all enabled commands.
         /// </summary>
         protected static SortedList<string, List<Command>> AvailableCommands { get; } = new SortedList<string, List<Command>>();
@@ -143,6 +148,7 @@ namespace BaroBot.API
             CommandAliases.Clear();
 
             var commands = Bot.Config.Commands;
+            commands.EmilCommand.TryRegister();
             commands.GenerateCategoryCommand.TryRegister();
             commands.HelpCommand.TryRegister();
             commands.PingCommand.TryRegister();
