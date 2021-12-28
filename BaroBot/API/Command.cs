@@ -115,7 +115,7 @@ namespace BaroBot.API
         /// <returns>Whether the command was successfully registered.</returns>
         public bool TryRegister()
         {
-            if (Commands.ContainsKey(Name))
+            if (CommandNameTaken(Name))
             {
                 Logger.Error($"A command with the name {Name} has already been registered!");
                 return false;
@@ -130,10 +130,10 @@ namespace BaroBot.API
                 if (string.IsNullOrEmpty(alias))
                     continue;
 
-                if (CommandAliases.ContainsKey(alias))
+                if (CommandNameTaken(alias))
                 {
-                    Logger.Error($"A command with the alias {alias} has already been registered!");
-                    return false;
+                    Logger.Error($"A command with the name {alias} has already been registered!");
+                    continue;
                 }
 
                 CommandAliases.Add(alias, Name);
@@ -141,6 +141,8 @@ namespace BaroBot.API
 
             return true;
         }
+
+        private static bool CommandNameTaken(string name) => Commands.ContainsKey(name) || CommandAliases.ContainsKey(name);
 
         private static void RegisterCommands()
         {
