@@ -33,5 +33,10 @@ namespace BaroBot.Configs
         /// Gets or sets a configurable <see cref="Commands.ReloadCommands"/> instance.
         /// </summary>
         public ReloadCommands ReloadCommands { get; set; } = new ReloadCommands();
+
+        /// <summary>
+        /// Gets or sets a configurable <see cref="RemoveCategoryCommand"/> instance.
+        /// </summary>
+        public RemoveCategoryCommand RemoveCategoryCommand { get; set; } = new RemoveCategoryCommand();
     }
 }

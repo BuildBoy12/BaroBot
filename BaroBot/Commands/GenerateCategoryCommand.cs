@@ -5,17 +5,16 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
+using System;
+using System.Threading.Tasks;
+using BaroBot.API;
+using Discord;
+using Discord.Commands;
+using Discord.Rest;
 using Discord.WebSocket;
 
 namespace BaroBot.Commands
 {
-    using System;
-    using System.Threading.Tasks;
-    using BaroBot.API;
-    using Discord;
-    using Discord.Commands;
-    using Discord.Rest;
-
     /// <inheritdoc/>
     public class GenerateCategoryCommand : Command
     {
@@ -57,6 +56,11 @@ namespace BaroBot.Commands
             }
 
             string name = string.Join(' ', arguments);
+            if (API.Category.Get(name) != null)
+            {
+                await context.Message.ReplyAsync("A category with this name already exists!");
+                return;
+            }
 
             RestRole role = await guild.CreateRoleAsync(name, isMentionable: true, permissions: GuildPermissions.None);
 
@@ -76,6 +80,8 @@ namespace BaroBot.Commands
 
             await voiceChannel.AddPermissionOverwriteAsync(guild.EveryoneRole, new OverwritePermissions(viewChannel: PermValue.Deny));
             await voiceChannel.AddPermissionOverwriteAsync(role, new OverwritePermissions(viewChannel: PermValue.Allow));
+
+            API.Category.Add(category, role);
 
             await context.Message.ReplyAsync("Done!");
         }

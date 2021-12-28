@@ -5,13 +5,13 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
+using System;
+using System.Threading.Tasks;
+using BaroBot.API;
+using Discord.Commands;
+
 namespace BaroBot.Commands
 {
-    using System;
-    using System.Threading.Tasks;
-    using BaroBot.API;
-    using Discord.Commands;
-
     /// <inheritdoc/>
     public class ReloadCommands : Command
     {

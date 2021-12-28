@@ -87,9 +87,7 @@ namespace BaroBot.API
                 if (!command.IsEnabled)
                     continue;
 
-                if (string.IsNullOrEmpty(command.Category))
-                    command.Category = string.Empty;
-
+                command.Category ??= string.Empty;
                 if (!AvailableCommands.ContainsKey(command.Category))
                     AvailableCommands.Add(command.Category, new List<Command>());
 

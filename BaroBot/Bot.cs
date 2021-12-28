@@ -47,6 +47,7 @@ namespace BaroBot
             var services = new ServiceCollection();
             ConfigureServices(services);
             ConfigureCommands();
+            Category.Read();
 
             var provider = services.BuildServiceProvider();
             provider.GetRequiredService<CommandHandler>();
@@ -72,6 +73,7 @@ namespace BaroBot
             Config.Commands.HelpCommand.TryRegister();
             Config.Commands.PingCommand.TryRegister();
             Config.Commands.ReloadCommands.TryRegister();
+            Config.Commands.RemoveCategoryCommand.TryRegister();
 
             Command.ReloadCommands();
         }

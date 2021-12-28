@@ -5,18 +5,18 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using BaroBot.API;
+using Discord;
+using Discord.Commands;
+using Discord.WebSocket;
+
 namespace BaroBot.Commands
 {
-    using System;
-    using System.Collections.Generic;
-    using System.Linq;
-    using System.Text;
-    using System.Threading.Tasks;
-    using BaroBot.API;
-    using Discord;
-    using Discord.Commands;
-    using Discord.WebSocket;
-
     /// <inheritdoc />
     public class HelpCommand : Command
     {
