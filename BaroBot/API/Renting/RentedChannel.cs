@@ -31,7 +31,8 @@ namespace BaroBot.API.Renting
                 connect: PermValue.Allow,
                 speak: PermValue.Allow,
                 moveMembers: PermValue.Allow,
-                stream: PermValue.Allow);
+                stream: PermValue.Allow,
+                manageRoles: PermValue.Allow);
 
         private static List<RentedChannel> channels;
 

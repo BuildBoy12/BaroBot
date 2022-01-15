@@ -7,6 +7,7 @@
 
 namespace BaroBot.Services
 {
+    using System.Linq;
     using System.Threading.Tasks;
     using BaroBot.API.Renting;
     using Discord;
@@ -70,8 +71,14 @@ namespace BaroBot.Services
 
             SocketGuildUser guildUser = (SocketGuildUser)user;
             string name = GenerateChannelName().Replace("$Name", guildUser.Nickname ?? guildUser.Username);
-            RestVoiceChannel channel = await guild.CreateVoiceChannelAsync(name);
-            await guildUser.ModifyAsync(x => x.Channel = channel);
+            RestVoiceChannel channel = await guild.CreateVoiceChannelAsync(name, channel =>
+            {
+                channel.CategoryId = voiceChannel.CategoryId;
+                channel.Position = voiceChannel.Position;
+                channel.PermissionOverwrites = voiceChannel.PermissionOverwrites.ToList();
+            });
+
+            await guildUser.ModifyAsync(properties => properties.Channel = channel);
             RentedChannel.Add(channel, user);
         }
 

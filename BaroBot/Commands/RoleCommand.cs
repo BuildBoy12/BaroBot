@@ -8,8 +8,8 @@
 namespace BaroBot.Commands
 {
     using System;
+    using System.Collections.Generic;
     using System.Linq;
-    using System.Text;
     using System.Threading.Tasks;
     using BaroBot.API;
     using Discord;
@@ -87,16 +87,14 @@ namespace BaroBot.Commands
 
         private static async Task ShowAvailableRoles(SocketCommandContext context)
         {
-            StringBuilder stringBuilder = new StringBuilder();
-            foreach (Category category in API.Category.GetAll())
-            {
-                if (context.Guild.Id == category.GuildId)
-                    stringBuilder.AppendLine(category.Name);
-            }
+            IEnumerable<string> availableRoles = API.Category.GetAll()
+                .Where(category => category.GuildId == context.Guild.Id)
+                .Select(category => category.Name)
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
 
             await context.Message.ReplyAsync(embed: new EmbedBuilder()
                 .WithTitle("Available Roles")
-                .WithDescription(stringBuilder.ToString().TrimEnd())
+                .WithDescription(string.Join(Environment.NewLine, availableRoles))
                 .WithColor(Color.Red)
                 .WithFooter($"Type {Bot.Config.Prefix}role <role> to give or remove a role.").Build());
         }
