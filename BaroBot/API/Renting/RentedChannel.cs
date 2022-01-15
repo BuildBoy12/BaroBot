@@ -35,8 +35,8 @@ namespace BaroBot.API.Renting
         /// <summary>
         /// Initializes a new instance of the <see cref="RentedChannel"/> class.
         /// </summary>
-        /// <param name="channel"></param>
-        /// <param name="socketUser"></param>
+        /// <param name="channel">The channel to be considered as rented.</param>
+        /// <param name="socketUser">The owner of the channel.</param>
         private RentedChannel(IVoiceChannel channel, SocketUser socketUser)
         {
             ChannelId = channel.Id;
@@ -45,15 +45,18 @@ namespace BaroBot.API.Renting
         }
 
         /// <summary>
-        /// Gets or sets the category that the channel resides in.
+        /// Gets or sets the id of the channel.
         /// </summary>
         public ulong ChannelId { get; set; }
 
         /// <summary>
-        /// Gets or sets the guild the channel resides in.
+        /// Gets or sets the id of the guild that the channel resides in.
         /// </summary>
         public ulong GuildId { get; set; }
 
+        /// <summary>
+        /// Gets or sets the id of the owner.
+        /// </summary>
         public ulong OwnerId { get; set; }
 
         /// <summary>

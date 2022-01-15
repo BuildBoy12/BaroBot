@@ -11,11 +11,13 @@ namespace BaroBot.API.Renting
     using System.Collections.Generic;
     using System.IO;
     using System.Threading.Tasks;
-    using Discord;
     using Discord.Rest;
     using Discord.WebSocket;
     using Newtonsoft.Json;
 
+    /// <summary>
+    /// Represents a voice channel used to create rented channels.
+    /// </summary>
     [Serializable]
     public class RentGenerator
     {
@@ -32,7 +34,7 @@ namespace BaroBot.API.Renting
         /// <summary>
         /// Initializes a new instance of the <see cref="RentGenerator"/> class.
         /// </summary>
-        /// <param name="channel"><inheritdoc cref="ChannelId"/></param>
+        /// <param name="channel">The channel to be used as the generator.</param>
         private RentGenerator(RestVoiceChannel channel)
         {
             ChannelId = channel.Id;
@@ -40,12 +42,12 @@ namespace BaroBot.API.Renting
         }
 
         /// <summary>
-        /// Gets or sets the category that the channel resides in.
+        /// Gets or sets the id of the channel.
         /// </summary>
         public ulong ChannelId { get; set; }
 
         /// <summary>
-        /// Gets or sets the guild the channel resides in.
+        /// Gets or sets the id of the guild that the channel resides in.
         /// </summary>
         public ulong GuildId { get; set; }
 
