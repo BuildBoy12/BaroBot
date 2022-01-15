@@ -69,19 +69,19 @@ namespace BaroBot.Commands
             StringBuilder commandList = new StringBuilder();
 
             List<Command> withoutCategory = new List<Command>();
-            foreach (KeyValuePair<string, List<Command>> kvp in AvailableCommands)
+            foreach ((string category, List<Command> commands) in AvailableCommands)
             {
-                if (string.IsNullOrEmpty(kvp.Key))
+                if (string.IsNullOrEmpty(category))
                 {
-                    withoutCategory.AddRange(kvp.Value);
+                    withoutCategory.AddRange(commands);
                     continue;
                 }
 
-                if (kvp.Value.All(command => command.IsHidden || (command.IsStaff && !ctx.User.IsStaff())))
+                if (commands.All(command => command.IsHidden || (command.IsStaff && !ctx.User.IsStaff())))
                     continue;
 
-                commandList.AppendLine().AppendLine().Append(kvp.Key.Bold().Underline());
-                AppendCommands(ref commandList, kvp.Value, ctx.User);
+                commandList.AppendLine().AppendLine().Append(category.Bold().Underline());
+                AppendCommands(ref commandList, commands, ctx.User);
             }
 
             if (withoutCategory.Count > 0 && !withoutCategory.All(command => command.IsHidden || (command.IsStaff && !ctx.User.IsStaff())))

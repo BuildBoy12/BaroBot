@@ -88,10 +88,10 @@ namespace BaroBot.Commands
         private static async Task ShowAvailableRoles(SocketCommandContext context)
         {
             StringBuilder stringBuilder = new StringBuilder();
-            foreach (Category cat in API.Category.GetAll())
+            foreach (Category category in API.Category.GetAll())
             {
-                if (context.Guild.Id == cat.GuildId)
-                    stringBuilder.AppendLine(cat.Name);
+                if (context.Guild.Id == category.GuildId)
+                    stringBuilder.AppendLine(category.Name);
             }
 
             await context.Message.ReplyAsync(embed: new EmbedBuilder()

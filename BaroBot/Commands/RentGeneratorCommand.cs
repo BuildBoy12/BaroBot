@@ -31,13 +31,13 @@ namespace BaroBot.Commands
         public override string Syntax { get; set; } = "Syntax: {Prefix}makegenerator <Channel Name>";
 
         /// <inheritdoc/>
-        public override string Description { get; set; }
+        public override string Description { get; set; } = "Makes a new channel that generates rented channels with the specified name.";
 
         /// <inheritdoc/>
         public override bool IsStaff { get; set; } = true;
 
         /// <inheritdoc/>
-        public override string Category { get; set; }
+        public override string Category { get; set; } = "Administrative";
 
         /// <inheritdoc/>
         public override async Task Run(ArraySegment<string> arguments, SocketCommandContext context)

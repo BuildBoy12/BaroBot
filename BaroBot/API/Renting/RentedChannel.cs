@@ -23,6 +23,16 @@ namespace BaroBot.API.Renting
     public class RentedChannel
     {
         private const string FileName = "RentedChannels.json";
+
+        private static readonly OverwritePermissions DefaultPermissions =
+            new OverwritePermissions(
+                viewChannel: PermValue.Allow,
+                manageChannel: PermValue.Allow,
+                connect: PermValue.Allow,
+                speak: PermValue.Allow,
+                moveMembers: PermValue.Allow,
+                stream: PermValue.Allow);
+
         private static List<RentedChannel> channels;
 
         /// <summary>
@@ -89,6 +99,7 @@ namespace BaroBot.API.Renting
         public static void Add(RestVoiceChannel voiceChannel, SocketUser socketUser)
         {
             channels.Add(new RentedChannel(voiceChannel, socketUser));
+            voiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
             Write();
         }
 
