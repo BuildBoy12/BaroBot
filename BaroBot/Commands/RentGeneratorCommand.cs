@@ -5,16 +5,15 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-using BaroBot.API.Renting;
-using Discord;
-using Discord.Rest;
-
 namespace BaroBot.Commands
 {
     using System;
     using System.Threading.Tasks;
     using BaroBot.API;
+    using BaroBot.API.Renting;
+    using Discord;
     using Discord.Commands;
+    using Discord.Rest;
 
     /// <inheritdoc/>
     public class RentGeneratorCommand : Command
