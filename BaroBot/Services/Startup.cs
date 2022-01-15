@@ -8,6 +8,8 @@
 namespace BaroBot.Services
 {
     using System.Threading.Tasks;
+    using BaroBot.API;
+    using BaroBot.API.Renting;
     using Discord;
     using Discord.WebSocket;
 
@@ -16,6 +18,7 @@ namespace BaroBot.Services
     /// </summary>
     public class Startup
     {
+        private readonly DiscordSocketClient discord;
         private readonly Config config;
 
         /// <summary>
@@ -25,14 +28,9 @@ namespace BaroBot.Services
         /// <param name="config">An instance of the <see cref="Config"/> class.</param>
         public Startup(DiscordSocketClient discord, Config config)
         {
-            Client = discord;
+            this.discord = discord;
             this.config = config;
         }
-
-        /// <summary>
-        /// Gets the client.
-        /// </summary>
-        public static DiscordSocketClient Client { get; private set; }
 
         /// <summary>
         /// Handles the starting and login of the bot.
@@ -47,14 +45,20 @@ namespace BaroBot.Services
                 return;
             }
 
-            Client.Ready += OnReady;
+            discord.Ready += OnReady;
 
-            await Client.LoginAsync(TokenType.Bot, token);
-            await Client.StartAsync();
+            await discord.LoginAsync(TokenType.Bot, token);
+            await discord.StartAsync();
         }
 
         private static Task OnReady()
         {
+            Command.ReloadCommands();
+
+            Category.Read();
+            RentedChannel.Read();
+            RentGenerator.Read();
+
             Logger.Info("Connection established.");
             return Task.CompletedTask;
         }

@@ -86,19 +86,9 @@ namespace BaroBot.API
         /// </summary>
         public static void ReloadCommands()
         {
+            ClearCommands();
             RegisterCommands();
-            AvailableCommands.Clear();
-            foreach (Command command in Commands.Values)
-            {
-                if (!command.IsEnabled)
-                    continue;
-
-                command.Category ??= string.Empty;
-                if (!AvailableCommands.ContainsKey(command.Category))
-                    AvailableCommands.Add(command.Category, new List<Command>());
-
-                AvailableCommands[command.Category].Add(command);
-            }
+            BuildAvailableCommands();
         }
 
         /// <summary>
@@ -144,11 +134,15 @@ namespace BaroBot.API
 
         private static bool CommandNameTaken(string name) => Commands.ContainsKey(name) || CommandAliases.ContainsKey(name);
 
-        private static void RegisterCommands()
+        private static void ClearCommands()
         {
+            AvailableCommands.Clear();
             Commands.Clear();
             CommandAliases.Clear();
+        }
 
+        private static void RegisterCommands()
+        {
             var commands = Bot.Config.Commands;
             commands.EmilCommand.TryRegister();
             commands.GenerateCategoryCommand.TryRegister();
@@ -156,7 +150,24 @@ namespace BaroBot.API
             commands.PingCommand.TryRegister();
             commands.ReloadCommand.TryRegister();
             commands.RemoveCategoryCommand.TryRegister();
+            commands.RentGeneratorCommand.TryRegister();
             commands.RoleCommand.TryRegister();
+            commands.UserInfoCommand.TryRegister();
+        }
+
+        private static void BuildAvailableCommands()
+        {
+            foreach (Command command in Commands.Values)
+            {
+                if (!command.IsEnabled)
+                    continue;
+
+                command.Category ??= string.Empty;
+                if (!AvailableCommands.ContainsKey(command.Category))
+                    AvailableCommands.Add(command.Category, new List<Command>());
+
+                AvailableCommands[command.Category].Add(command);
+            }
         }
     }
 }

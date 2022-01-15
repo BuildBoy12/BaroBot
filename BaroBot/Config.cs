@@ -67,6 +67,11 @@ namespace BaroBot
         public Configs.Commands Commands { get; set; } = new Configs.Commands();
 
         /// <summary>
+        /// Gets or sets all renting configs.
+        /// </summary>
+        public Renting Renting { get; set; } = new Renting();
+
+        /// <summary>
         /// Generates a <see cref="Config"/> object from the config file.
         /// </summary>
         /// <returns>The generated config.</returns>

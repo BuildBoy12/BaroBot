@@ -11,7 +11,6 @@ namespace BaroBot.API
     using System.Collections.Generic;
     using System.IO;
     using System.Threading.Tasks;
-    using BaroBot.Services;
     using Discord.Rest;
     using Discord.WebSocket;
     using Newtonsoft.Json;
@@ -37,7 +36,7 @@ namespace BaroBot.API
         /// </summary>
         /// <param name="category">The created category.</param>
         /// <param name="role">The role correlated with the category.</param>
-        public Category(RestCategoryChannel category, RestRole role)
+        private Category(RestCategoryChannel category, RestRole role)
         {
             Name = category.Name;
             GuildId = category.GuildId;
@@ -126,7 +125,7 @@ namespace BaroBot.API
         /// <returns>Whether the category was successfully wiped.</returns>
         public async Task<bool> DeleteAsync()
         {
-            SocketGuild guild = Startup.Client.GetGuild(GuildId);
+            SocketGuild guild = Bot.Client.GetGuild(GuildId);
             if (guild == null)
             {
                 Logger.Error("Unable to find guild!");

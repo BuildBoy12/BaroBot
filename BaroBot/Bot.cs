@@ -7,8 +7,8 @@
 
 namespace BaroBot
 {
+    using System;
     using System.Threading.Tasks;
-    using BaroBot.API;
     using BaroBot.Services;
     using Discord;
     using Discord.WebSocket;
@@ -30,6 +30,16 @@ namespace BaroBot
         public static Config Config { get; internal set; }
 
         /// <summary>
+        /// Gets the only existing client instance.
+        /// </summary>
+        public static DiscordSocketClient Client { get; private set; }
+
+        /// <summary>
+        /// Gets a global instance of the <see cref="Random"/> class.
+        /// </summary>
+        public static Random Random { get; } = new Random();
+
+        /// <summary>
         /// Entry point for initialization of all bot modules and services.
         /// </summary>
         /// <param name="args">The startup arguments.</param>
@@ -46,11 +56,10 @@ namespace BaroBot
 
             var services = new ServiceCollection();
             ConfigureServices(services);
-            Command.ReloadCommands();
-            Category.Read();
 
             var provider = services.BuildServiceProvider();
             provider.GetRequiredService<CommandHandler>();
+            provider.GetRequiredService<RentHandler>();
 
             await provider.GetRequiredService<Startup>().StartAsync();
             await Task.Delay(-1);
@@ -58,13 +67,17 @@ namespace BaroBot
 
         private void ConfigureServices(IServiceCollection services)
         {
-            services.AddSingleton(new DiscordSocketClient(new DiscordSocketConfig
-                {
-                    LogLevel = LogSeverity.Verbose,
-                    MessageCacheSize = 1000,
-                    GatewayIntents = GatewayIntents.All,
-                })).AddSingleton<CommandHandler>()
+            Client = new DiscordSocketClient(new DiscordSocketConfig
+            {
+                LogLevel = LogSeverity.Verbose,
+                MessageCacheSize = 1000,
+                GatewayIntents = GatewayIntents.All,
+            });
+
+            services.AddSingleton(Client)
                 .AddSingleton<Startup>()
+                .AddSingleton<CommandHandler>()
+                .AddSingleton<RentHandler>()
                 .AddSingleton(Config);
         }
     }

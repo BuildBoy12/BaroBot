@@ -10,7 +10,6 @@ namespace BaroBot.Commands
     using System;
     using System.Threading.Tasks;
     using BaroBot.API;
-    using BaroBot.Services;
     using Discord.Commands;
 
     /// <inheritdoc />
@@ -45,7 +44,7 @@ namespace BaroBot.Commands
         /// <inheritdoc/>
         public override async Task Run(ArraySegment<string> arguments, SocketCommandContext context)
         {
-            await context.Channel.SendMessageAsync(Response.Replace("{Latency}", Startup.Client.Latency.ToString()));
+            await context.Channel.SendMessageAsync(Response.Replace("{Latency}", Bot.Client.Latency.ToString()));
         }
     }
 }
