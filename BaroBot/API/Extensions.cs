@@ -26,7 +26,7 @@ namespace BaroBot.API
             if (string.IsNullOrEmpty(input))
                 return string.Empty;
 
-            return input.First().ToString().ToUpper() + input.Substring(1);
+            return string.Concat(input.First().ToString().ToUpper(), input.AsSpan(1));
         }
 
         /// <summary>
@@ -39,8 +39,7 @@ namespace BaroBot.API
             if (string.IsNullOrEmpty(str))
                 return string.Empty;
 
-            str = "**" + str + "**";
-            return str;
+            return "**" + str + "**";
         }
 
         /// <summary>
@@ -53,8 +52,7 @@ namespace BaroBot.API
             if (string.IsNullOrEmpty(str))
                 return string.Empty;
 
-            str = "`" + str + "`";
-            return str;
+            return "`" + str + "`";
         }
 
         /// <summary>
@@ -67,8 +65,7 @@ namespace BaroBot.API
             if (string.IsNullOrEmpty(str))
                 return string.Empty;
 
-            str = "__" + str + "__";
-            return str;
+            return "__" + str + "__";
         }
 
         /// <summary>
@@ -111,6 +108,7 @@ namespace BaroBot.API
         {
             if (segment.Array == null)
                 throw new ArgumentNullException(nameof(segment));
+
             return segment.Array[segment.Offset + index];
         }
 
