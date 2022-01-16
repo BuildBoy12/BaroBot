@@ -20,7 +20,6 @@ namespace BaroBot.Services
     public class RentHandler
     {
         private readonly Config config;
-        private readonly DiscordSocketClient discord;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="RentHandler"/> class.
@@ -29,7 +28,6 @@ namespace BaroBot.Services
         /// <param name="config">An instance of the <see cref="Config"/> class.</param>
         public RentHandler(DiscordSocketClient discord, Config config)
         {
-            this.discord = discord;
             this.config = config;
             discord.UserVoiceStateUpdated += OnUserVoiceStateUpdated;
             discord.ChannelDestroyed += OnChannelDestroyed;
@@ -84,7 +82,7 @@ namespace BaroBot.Services
 
         private string GenerateChannelName()
         {
-            if (config.Renting.Names.Length == 0)
+            if (config.Renting.Names == null || config.Renting.Names.Length == 0)
                 return "$Name's Room";
 
             return config.Renting.Names[Bot.Random.Next(config.Renting.Names.Length)];

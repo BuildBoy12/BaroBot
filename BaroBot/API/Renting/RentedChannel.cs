@@ -100,8 +100,8 @@ namespace BaroBot.API.Renting
         public static void Add(RestVoiceChannel voiceChannel, SocketUser socketUser)
         {
             channels.Add(new RentedChannel(voiceChannel, socketUser));
-            voiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
             Write();
+            voiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
         }
 
         /// <summary>
