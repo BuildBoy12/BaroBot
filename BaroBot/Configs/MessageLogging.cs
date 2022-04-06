@@ -12,8 +12,14 @@ namespace BaroBot.Configs
     /// </summary>
     public class MessageLogging
     {
+        /// <summary>
+        /// Gets or sets the id of the guild to log.
+        /// </summary>
         public ulong GuildId { get; set; }
 
+        /// <summary>
+        /// Gets or sets the id of the channel to log in.
+        /// </summary>
         public ulong ChannelId { get; set; }
     }
 }
