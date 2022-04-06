@@ -67,6 +67,11 @@ namespace BaroBot
         public Configs.Commands Commands { get; set; } = new Configs.Commands();
 
         /// <summary>
+        /// Gets or sets all configs related to message logging.
+        /// </summary>
+        public MessageLogging MessageLogging { get; set; } = new MessageLogging();
+
+        /// <summary>
         /// Gets or sets all renting configs.
         /// </summary>
         public Renting Renting { get; set; } = new Renting();

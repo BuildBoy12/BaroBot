@@ -59,6 +59,7 @@ namespace BaroBot
 
             var provider = services.BuildServiceProvider();
             provider.GetRequiredService<CommandHandler>();
+            provider.GetRequiredService<MessageLogging>();
             provider.GetRequiredService<RentHandler>();
 
             await provider.GetRequiredService<Startup>().StartAsync();
@@ -77,6 +78,7 @@ namespace BaroBot
             services.AddSingleton(Client)
                 .AddSingleton<Startup>()
                 .AddSingleton<CommandHandler>()
+                .AddSingleton<MessageLogging>()
                 .AddSingleton<RentHandler>()
                 .AddSingleton(Config);
         }
