@@ -13,7 +13,7 @@
             "headerDecoration": "-----------------------------------------------------------------------",
             "variables": {
                 "licenseFile": "LICENSE",
-                "licenseName": "CC BY-SA 3.0"
+                "licenseName": "MIT"
             }
         }
     }
