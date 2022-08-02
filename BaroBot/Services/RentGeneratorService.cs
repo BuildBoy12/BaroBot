@@ -69,8 +69,8 @@ public class RentGeneratorService
         foreach (RentedChannel rentedChannel in rentedChannelCollection.FindAll())
         {
             SocketGuild guild = client.GetGuild(rentedChannel.GuildId);
-            if (guild?.GetChannel(rentedChannel.ChannelId) == null)
-                rentGeneratorCollection.Delete(rentedChannel.Id);
+            if (guild?.GetChannel(rentedChannel.ChannelId) is not SocketVoiceChannel channel || channel.ConnectedUsers.Count == 0)
+                rentedChannelCollection.Delete(rentedChannel.Id);
         }
 
         return Task.CompletedTask;
