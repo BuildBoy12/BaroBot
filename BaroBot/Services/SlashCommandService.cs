@@ -47,6 +47,7 @@ public class SlashCommandService
         Log.Info($"Registered {registeredModules.Count()} interaction modules");
 
         client.InteractionCreated += HandleInteraction;
+        client.Ready += OnReady;
         interactionService.SlashCommandExecuted += HandleSlashCommand;
         interactionService.ContextCommandExecuted += HandleContextCommand;
         interactionService.ComponentCommandExecuted += HandleComponentCommand;
@@ -65,6 +66,12 @@ public class SlashCommandService
             if (interaction.Type == InteractionType.ApplicationCommand)
                 await interaction.RespondAsync(embed: new EmbedBuilder().WithTitle("Error").WithDescription(e.Message).WithColor(Color.Red).WithCurrentTimestamp().Build());
         }
+    }
+
+    private async Task OnReady()
+    {
+        await interactionService.RegisterCommandsGloballyAsync();
+        Log.Info($"Registered {interactionService.SlashCommands.Count} slash commands");
     }
 
     private async Task HandleServiceError(IInteractionContext context, IResult result)
