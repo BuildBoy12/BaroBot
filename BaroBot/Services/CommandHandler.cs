@@ -1,68 +1,67 @@
 ﻿// -----------------------------------------------------------------------
 // <copyright file="CommandHandler.cs" company="Build">
 // Copyright (c) Build. All rights reserved.
-// Licensed under the CC BY-SA 3.0 license.
+// Licensed under the MIT license.
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Services
+namespace BaroBot.Services;
+
+using System;
+using System.Threading.Tasks;
+using BaroBot.API;
+using Discord;
+using Discord.Commands;
+using Discord.WebSocket;
+
+/// <summary>
+/// Handles all commands executed by the end users.
+/// </summary>
+public class CommandHandler
 {
-    using System;
-    using System.Threading.Tasks;
-    using BaroBot.API;
-    using Discord;
-    using Discord.Commands;
-    using Discord.WebSocket;
+    private readonly Config config;
+    private readonly DiscordSocketClient discord;
 
     /// <summary>
-    /// Handles all commands executed by the end users.
+    /// Initializes a new instance of the <see cref="CommandHandler"/> class.
     /// </summary>
-    public class CommandHandler
+    /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
+    /// <param name="config">An instance of the <see cref="Config"/> class.</param>
+    public CommandHandler(DiscordSocketClient discord, Config config)
     {
-        private readonly Config config;
-        private readonly DiscordSocketClient discord;
+        this.discord = discord;
+        this.config = config;
+        discord.MessageReceived += OnMessageReceived;
+    }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="CommandHandler"/> class.
-        /// </summary>
-        /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-        /// <param name="config">An instance of the <see cref="Config"/> class.</param>
-        public CommandHandler(DiscordSocketClient discord, Config config)
+    private async Task OnMessageReceived(SocketMessage socketMessage)
+    {
+        if (socketMessage.Author.IsBot || socketMessage is not SocketUserMessage msg)
+            return;
+
+        if (!msg.Content.StartsWith(config.Prefix))
+            return;
+
+        string sentCommand = msg.Content.Substring(config.Prefix.Length);
+        if (string.IsNullOrEmpty(sentCommand))
+            return;
+
+        string[] arguments = sentCommand.Split(' ');
+        string parsedCommand = arguments[0];
+        Command command = Command.Get(parsedCommand);
+        if (command == null)
+            return;
+
+        SocketCommandContext context = new SocketCommandContext(discord, msg);
+
+        try
         {
-            this.discord = discord;
-            this.config = config;
-            discord.MessageReceived += OnMessageReceived;
+            await command.Run(arguments.Segment(1), context);
         }
-
-        private async Task OnMessageReceived(SocketMessage socketMessage)
+        catch (Exception e)
         {
-            if (socketMessage.Author.IsBot || !(socketMessage is SocketUserMessage msg))
-                return;
-
-            if (!msg.Content.StartsWith(config.Prefix))
-               return;
-
-            string sentCommand = msg.Content.Substring(config.Prefix.Length);
-            if (string.IsNullOrEmpty(sentCommand))
-                return;
-
-            string[] arguments = sentCommand.Split(' ');
-            string parsedCommand = arguments[0];
-            Command command = Command.Get(parsedCommand);
-            if (command == null)
-                return;
-
-            SocketCommandContext context = new SocketCommandContext(discord, msg);
-
-            try
-            {
-                await command.Run(arguments.Segment(1), context);
-            }
-            catch (Exception e)
-            {
-                Logger.Error(e);
-                await context.Message.ReplyAsync(config.Translations.CommandError);
-            }
+            Log.Error(e);
+            await context.Message.ReplyAsync(config.Translations.CommandError);
         }
     }
 }

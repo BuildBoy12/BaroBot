@@ -1,30 +1,29 @@
 ﻿// -----------------------------------------------------------------------
 // <copyright file="Translations.cs" company="Build">
 // Copyright (c) Build. All rights reserved.
-// Licensed under the CC BY-SA 3.0 license.
+// Licensed under the MIT license.
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Configs
+namespace BaroBot.Configs;
+
+/// <summary>
+/// Miscellaneous translations.
+/// </summary>
+public class Translations
 {
     /// <summary>
-    /// Miscellaneous translations.
+    /// Gets or sets the message to send when a command fails to execute.
     /// </summary>
-    public class Translations
-    {
-        /// <summary>
-        /// Gets or sets the message to send when a command fails to execute.
-        /// </summary>
-        public string CommandError { get; set; } = "An error occured while processing this command!";
+    public string CommandError { get; set; } = "An error occured while processing this command!";
 
-        /// <summary>
-        /// Gets or sets the message to put at the bottom of the 'available commands' embed.
-        /// </summary>
-        public string CommandListFooter { get; set; } = "Type {Prefix}help <command> for more info on a command.";
+    /// <summary>
+    /// Gets or sets the message to put at the bottom of the 'available commands' embed.
+    /// </summary>
+    public string CommandListFooter { get; set; } = "Type {Prefix}help <command> for more info on a command.";
 
-        /// <summary>
-        /// Gets or sets the literal translation for uncategorized.
-        /// </summary>
-        public string Uncategorized { get; set; } = "Uncategorized";
-    }
+    /// <summary>
+    /// Gets or sets the literal translation for uncategorized.
+    /// </summary>
+    public string Uncategorized { get; set; } = "Uncategorized";
 }

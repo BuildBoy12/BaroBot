@@ -1,66 +1,78 @@
 ﻿// -----------------------------------------------------------------------
 // <copyright file="Startup.cs" company="Build">
 // Copyright (c) Build. All rights reserved.
-// Licensed under the CC BY-SA 3.0 license.
+// Licensed under the MIT license.
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Services
+namespace BaroBot.Services;
+
+using System;
+using System.Threading.Tasks;
+using BaroBot.API;
+using BaroBot.API.Renting;
+using Discord;
+using Discord.Interactions;
+using Discord.WebSocket;
+
+/// <summary>
+/// Handles the startup of the bot.
+/// </summary>
+public class Startup
 {
-    using System.Threading.Tasks;
-    using BaroBot.API;
-    using BaroBot.API.Renting;
-    using Discord;
-    using Discord.WebSocket;
+    private readonly DiscordSocketClient discord;
+    private readonly InteractionService interactionService;
+    private readonly Config config;
 
     /// <summary>
-    /// Handles the startup of the bot.
+    /// Initializes a new instance of the <see cref="Startup"/> class.
     /// </summary>
-    public class Startup
+    /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
+    /// <param name="interactionService">An instance of the <see cref="InteractionService"/> class.</param>
+    /// <param name="config">An instance of the <see cref="Config"/> class.</param>
+    public Startup(DiscordSocketClient discord, InteractionService interactionService, Config config)
     {
-        private readonly DiscordSocketClient discord;
-        private readonly Config config;
+        this.discord = discord;
+        this.interactionService = interactionService;
+        this.config = config;
+    }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="Startup"/> class.
-        /// </summary>
-        /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-        /// <param name="config">An instance of the <see cref="Config"/> class.</param>
-        public Startup(DiscordSocketClient discord, Config config)
+    /// <summary>
+    /// Handles the starting and login of the bot.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    public async Task StartAsync()
+    {
+        string token = config.DiscordToken;
+        if (string.IsNullOrEmpty(token))
         {
-            this.discord = discord;
-            this.config = config;
+            Log.Error("Please provide your Discord token in config.yml.");
+            return;
         }
 
-        /// <summary>
-        /// Handles the starting and login of the bot.
-        /// </summary>
-        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-        public async Task StartAsync()
+        discord.Ready += OnReady;
+
+        await discord.LoginAsync(TokenType.Bot, token);
+        await discord.StartAsync();
+    }
+
+    private async Task OnReady()
+    {
+        Command.ReloadCommands();
+
+        Category.Read();
+        RentedChannel.Read();
+        RentGenerator.Read();
+
+        try
         {
-            string token = config.DiscordToken;
-            if (string.IsNullOrEmpty(token))
-            {
-                Logger.Error("Please provide your Discord token in config.yml.");
-                return;
-            }
-
-            discord.Ready += OnReady;
-
-            await discord.LoginAsync(TokenType.Bot, token);
-            await discord.StartAsync();
+            await interactionService.RegisterCommandsToGuildAsync(560222296724471830);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Error while registering guild commands: {e}");
         }
 
-        private static Task OnReady()
-        {
-            Command.ReloadCommands();
-
-            Category.Read();
-            RentedChannel.Read();
-            RentGenerator.Read();
-
-            Logger.Info("Connection established.");
-            return Task.CompletedTask;
-        }
+        Log.Info("Connection established.");
     }
 }
