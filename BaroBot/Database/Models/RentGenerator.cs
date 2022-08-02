@@ -5,14 +5,16 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Models;
+namespace BaroBot.Database.Models;
 
+using BaroBot.Database.API;
 using Discord.Rest;
 
 /// <summary>
 /// Represents a discord channel used to generate additional voice channels.
 /// </summary>
-public class RentGenerator : IComparable<RentGenerator>
+[Serializable]
+public class RentGenerator : IDatabaseEntity
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="RentGenerator"/> class.
@@ -45,14 +47,4 @@ public class RentGenerator : IComparable<RentGenerator>
     /// Gets or sets the id of the guild.
     /// </summary>
     public ulong GuildId { get; set; }
-
-    /// <inheritdoc />
-    public int CompareTo(RentGenerator? other)
-    {
-        if (ReferenceEquals(this, other))
-            return 0;
-        if (ReferenceEquals(null, other))
-            return 1;
-        return Id.CompareTo(other.Id);
-    }
 }

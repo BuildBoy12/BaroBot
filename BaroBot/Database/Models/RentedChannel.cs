@@ -5,8 +5,9 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Models;
+namespace BaroBot.Database.Models;
 
+using BaroBot.Database.API;
 using Discord;
 using Discord.WebSocket;
 
@@ -14,7 +15,7 @@ using Discord.WebSocket;
 /// Represents a temporary voice channel.
 /// </summary>
 [Serializable]
-public class RentedChannel
+public class RentedChannel : IDatabaseEntity
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="RentedChannel"/> class.

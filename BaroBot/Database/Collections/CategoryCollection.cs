@@ -8,7 +8,7 @@
 namespace BaroBot.Database.Collections;
 
 using BaroBot.Database.API;
-using BaroBot.Models;
+using BaroBot.Database.Models;
 using Discord;
 using Discord.WebSocket;
 using LiteDB;

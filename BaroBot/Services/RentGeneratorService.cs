@@ -10,7 +10,7 @@ namespace BaroBot.Services;
 using BaroBot.API;
 using BaroBot.Database;
 using BaroBot.Database.Collections;
-using BaroBot.Models;
+using BaroBot.Database.Models;
 using Discord;
 using Discord.Rest;
 using Discord.WebSocket;
@@ -79,7 +79,7 @@ public class RentGeneratorService
     private async Task OnUserVoiceStateUpdated(SocketUser user, SocketVoiceState oldState, SocketVoiceState newState)
     {
         RentedChannel? rentedChannel = rentedChannelCollection.Get(oldState.VoiceChannel);
-        if (rentedChannel != null && oldState.VoiceChannel.Users.Count == 0)
+        if (rentedChannel != null && oldState.VoiceChannel.ConnectedUsers.Count == 0)
         {
             await oldState.VoiceChannel.DeleteAsync();
             rentedChannelCollection.Delete(rentedChannel.Id);
@@ -117,19 +117,15 @@ public class RentGeneratorService
         string name = config.RentNames[random.Next(config.RentNames.Count)];
         string formattedName = string.Format(name, guildUser.Nickname ?? guildUser.Username);
 
-        // Dexter is a fucking nerd
-        if (socketUser.Id == 337413243360509973)
-            formattedName = "$30 Sandwich";
-
-        RestVoiceChannel restVoiceChannel = await guild.CreateVoiceChannelAsync(formattedName, channel =>
+        RestVoiceChannel rentedVoiceChannel = await guild.CreateVoiceChannelAsync(formattedName, channel =>
         {
-            channel.CategoryId = voiceChannel.Id;
+            channel.CategoryId = voiceChannel.CategoryId;
             channel.Position = voiceChannel.Position;
             channel.PermissionOverwrites = voiceChannel.PermissionOverwrites.ToList();
         });
 
         await voiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
-        await guildUser.ModifyAsync(properties => properties.Channel = restVoiceChannel);
-        rentedChannelCollection.Add(new RentedChannel(voiceChannel, socketUser));
+        await guildUser.ModifyAsync(properties => properties.Channel = rentedVoiceChannel);
+        rentedChannelCollection.Add(new RentedChannel(rentedVoiceChannel, socketUser));
     }
 }

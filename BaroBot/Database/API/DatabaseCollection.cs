@@ -14,6 +14,7 @@ using LiteDB;
 /// </summary>
 /// <typeparam name="T">The <see cref="Type"/> of item to store.</typeparam>
 public abstract class DatabaseCollection<T> : IDatabaseCollection
+    where T : IDatabaseEntity
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="DatabaseCollection{T}"/> class.
@@ -22,6 +23,7 @@ public abstract class DatabaseCollection<T> : IDatabaseCollection
     protected DatabaseCollection(LiteDatabase database)
     {
         Collection = database.GetCollection<T>();
+        Collection.EnsureIndex(entity => entity.Id);
     }
 
     /// <summary>

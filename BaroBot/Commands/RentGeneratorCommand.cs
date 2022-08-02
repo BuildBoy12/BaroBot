@@ -10,7 +10,7 @@ namespace BaroBot.Commands;
 using BaroBot.API;
 using BaroBot.Database;
 using BaroBot.Database.Collections;
-using BaroBot.Models;
+using BaroBot.Database.Models;
 using Discord.Interactions;
 using Discord.Rest;
 

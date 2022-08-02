@@ -5,8 +5,9 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Models;
+namespace BaroBot.Database.Models;
 
+using BaroBot.Database.API;
 using Discord;
 using Discord.Rest;
 using Discord.WebSocket;
@@ -15,7 +16,7 @@ using Discord.WebSocket;
 /// Represents a generated category.
 /// </summary>
 [Serializable]
-public class Category : IComparable<Category>
+public class Category : IDatabaseEntity
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Category"/> class.
@@ -74,14 +75,4 @@ public class Category : IComparable<Category>
     /// Gets or sets the id of the role.
     /// </summary>
     public ulong RoleId { get; set; }
-
-    /// <inheritdoc />
-    public int CompareTo(Category? other)
-    {
-        if (ReferenceEquals(this, other))
-            return 0;
-        if (ReferenceEquals(null, other))
-            return 1;
-        return Id.CompareTo(other.Id);
-    }
 }

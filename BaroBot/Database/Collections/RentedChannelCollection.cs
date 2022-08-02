@@ -8,7 +8,7 @@
 namespace BaroBot.Database.Collections;
 
 using BaroBot.Database.API;
-using BaroBot.Models;
+using BaroBot.Database.Models;
 using Discord.WebSocket;
 using LiteDB;
 
@@ -31,7 +31,13 @@ public class RentedChannelCollection : DatabaseCollection<RentedChannel>
     /// </summary>
     /// <param name="channel">The channel to query.</param>
     /// <returns>The found rented channel, or <see langword="null"/> if a match is not found.</returns>
-    public RentedChannel? Get(SocketChannel channel) => Collection.FindOne(rentedChannel => rentedChannel.ChannelId == channel.Id);
+    public RentedChannel? Get(SocketChannel? channel)
+    {
+        if (channel == null)
+            return null;
+
+        return Collection.FindOne(rentedChannel => rentedChannel.ChannelId == channel.Id);
+    }
 
     /// <inheritdoc cref="ILiteCollection{T}.FindAll"/>
     public IEnumerable<RentedChannel> FindAll() => Collection.FindAll();

@@ -10,7 +10,7 @@ namespace BaroBot.Commands;
 using BaroBot.API;
 using BaroBot.Database;
 using BaroBot.Database.Collections;
-using BaroBot.Models;
+using BaroBot.Database.Models;
 using Discord;
 using Discord.Interactions;
 using Discord.Rest;
@@ -22,17 +22,14 @@ using Discord.WebSocket;
 [Group("category", "Commands related to managing categories")]
 public class CategoryCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Config config;
     private readonly CategoryCollection categoryCollection;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CategoryCommand"/> class.
     /// </summary>
-    /// <param name="config">An instance of the <see cref="Config"/> class.</param>
     /// <param name="database">An instance of the <see cref="Database"/> class.</param>
-    public CategoryCommand(Config config, Database database)
+    public CategoryCommand(Database database)
     {
-        this.config = config;
         categoryCollection = database.GetCollection<CategoryCollection>()!;
     }
 
