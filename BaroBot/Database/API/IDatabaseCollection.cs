@@ -1,19 +1,15 @@
 ﻿// -----------------------------------------------------------------------
-// <copyright file="Program.cs" company="Build">
+// <copyright file="IDatabaseCollection.cs" company="Build">
 // Copyright (c) Build. All rights reserved.
 // Licensed under the MIT license.
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot;
-
-using System.Threading.Tasks;
+namespace BaroBot.Database.API;
 
 /// <summary>
-/// The main entry point of the bot.
+/// Defines a contact for types considered to be a collection to be stored in a database.
 /// </summary>
-public static class Program
+public interface IDatabaseCollection
 {
-    private static async Task Main(string[] args)
-        => await Bot.StartAsync();
 }

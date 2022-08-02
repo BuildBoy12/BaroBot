@@ -10,6 +10,7 @@ namespace BaroBot.Services;
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
+using BaroBot.API;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
@@ -19,16 +20,19 @@ using Discord.WebSocket;
 /// </summary>
 public class SlashCommandService
 {
+    private readonly IServiceProvider services;
     private readonly InteractionService interactionService;
     private readonly DiscordSocketClient client;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SlashCommandService"/> class.
     /// </summary>
+    /// <param name="services">The provider for dependency injection.</param>
     /// <param name="interactionService">An instance of the <see cref="InteractionService"/> class.</param>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    public SlashCommandService(InteractionService interactionService, DiscordSocketClient client)
+    public SlashCommandService(IServiceProvider services, InteractionService interactionService, DiscordSocketClient client)
     {
+        this.services = services;
         this.interactionService = interactionService;
         this.client = client;
     }
@@ -39,7 +43,9 @@ public class SlashCommandService
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     public async Task InstallCommandsAsync()
     {
-        await interactionService.AddModulesAsync(Assembly.GetEntryAssembly(), null);
+        IEnumerable<ModuleInfo> registeredModules = await interactionService.AddModulesAsync(Assembly.GetEntryAssembly(), services);
+        Log.Info($"Registered {registeredModules.Count()} interaction modules");
+
         client.InteractionCreated += HandleInteraction;
         interactionService.SlashCommandExecuted += HandleSlashCommand;
         interactionService.ContextCommandExecuted += HandleContextCommand;
@@ -51,7 +57,7 @@ public class SlashCommandService
         try
         {
             SocketInteractionContext context = new(client, interaction);
-            await interactionService.ExecuteCommandAsync(context, null);
+            await interactionService.ExecuteCommandAsync(context, services);
         }
         catch (Exception e)
         {

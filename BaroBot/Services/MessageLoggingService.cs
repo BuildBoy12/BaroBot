@@ -1,5 +1,5 @@
 ﻿// -----------------------------------------------------------------------
-// <copyright file="MessageLogging.cs" company="Build">
+// <copyright file="MessageLoggingService.cs" company="Build">
 // Copyright (c) Build. All rights reserved.
 // Licensed under the MIT license.
 // </copyright>
@@ -7,25 +7,25 @@
 
 namespace BaroBot.Services;
 
-using System.Threading.Tasks;
+using BaroBot.API;
 using Discord;
 using Discord.WebSocket;
 
 /// <summary>
-/// Handles message logging.
+/// Handles logging of edited or deleted discord messages.
 /// </summary>
-public class MessageLogging
+public class MessageLoggingService
 {
     private readonly DiscordSocketClient discord;
     private readonly Config config;
-    private SocketTextChannel logChannel;
+    private SocketTextChannel? logChannel;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="MessageLogging"/> class.
+    /// Initializes a new instance of the <see cref="MessageLoggingService"/> class.
     /// </summary>
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     /// <param name="config">An instance of the <see cref="Config"/> class.</param>
-    public MessageLogging(DiscordSocketClient discord, Config config)
+    public MessageLoggingService(DiscordSocketClient discord, Config config)
     {
         this.discord = discord;
         this.config = config;
@@ -45,11 +45,16 @@ public class MessageLogging
             await SendLogMessage("Message Edited", $"Author: {(await before.GetOrDownloadAsync()).Author.Mention}\nOriginal: {(await before.GetOrDownloadAsync()).Content}\nEdited: {after.Content}\nChannel: <#{channel.Id}>", Color.Orange);
     }
 
-    private async Task SendLogMessage(string title, string description, Color color) => await logChannel.SendMessageAsync(embed: await CreateBasicEmbed(title, description, color));
-
-    private async Task<Embed> CreateBasicEmbed(string title, string description, Color color)
+    private async Task SendLogMessage(string title, string description, Color color)
     {
-        return await Task.Run(() => new EmbedBuilder().WithTitle(title).WithDescription(description).WithColor(color).WithCurrentTimestamp().Build());
+        Embed embed = new EmbedBuilder()
+            .WithTitle(title)
+            .WithDescription(description)
+            .WithColor(color)
+            .WithCurrentTimestamp()
+            .Build();
+
+        await logChannel!.SendMessageAsync(embed: embed);
     }
 
     private bool RefreshChannel()
@@ -58,14 +63,14 @@ public class MessageLogging
             return true;
 
         SocketGuild guild = discord.GetGuild(config.MessageLogging.GuildId);
-        SocketGuildChannel channel = guild?.GetChannel(config.MessageLogging.ChannelId);
-        if (channel == null)
+        SocketGuildChannel? channel = guild?.GetChannel(config.MessageLogging.ChannelId);
+        if (channel is not SocketTextChannel socketTextChannel)
         {
             Log.Error("Could not get message logging channel.");
             return false;
         }
 
-        logChannel = (SocketTextChannel)channel;
+        logChannel = socketTextChannel;
         return true;
     }
 }

@@ -7,104 +7,92 @@
 
 namespace BaroBot.Commands;
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using BaroBot.API;
 using Discord;
-using Discord.Commands;
+using Discord.Interactions;
 using Discord.WebSocket;
 
-/// <inheritdoc />
-public class HelpCommand : Command
+/// <summary>
+/// Contains the help command.
+/// </summary>
+public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    /// <inheritdoc />
-    public override bool IsEnabled { get; set; } = true;
-
-    /// <inheritdoc />
-    public override string Name { get; set; } = "help";
-
-    /// <inheritdoc/>
-    public override string[] Aliases { get; set; } = Array.Empty<string>();
-
-    /// <inheritdoc />
-    public override string Syntax { get; set; } = "Syntax: {Prefix}help <command>";
-
-    /// <inheritdoc />
-    public override string Description { get; set; } = "It's the help about the help to help you.";
-
-    /// <inheritdoc />
-    public override bool IsStaff { get; set; } = false;
-
-    /// <inheritdoc />
-    public override string Category { get; set; } = "Base";
-
-    /// <inheritdoc />
-    public override async Task Run(ArraySegment<string> arguments, SocketCommandContext context)
+    /// <summary>
+    /// Handles execution of the help command.
+    /// </summary>
+    /// <param name="commandName">The name of the command to get help for. Null or empty strings will execute the base help message.</param>
+    /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    [SlashCommand("help", "Displays available commands")]
+    public async Task Execute(string commandName = "")
     {
-        if (arguments.Count == 0)
+        if (string.IsNullOrEmpty(commandName))
         {
-            await SendBaseHelpMsg(context);
+            await RespondAsync(embed: await BaseHelpMessage());
             return;
         }
 
-        Command command = Get(arguments.At(0));
-        if (command == null || (command.IsStaff && !context.User.IsStaff()))
+        List<SocketApplicationCommand?> commands = new();
+        commands.AddRange(await Context.Client.GetGlobalApplicationCommandsAsync());
+
+        if (Context.Guild is not null)
+            commands.AddRange(await Context.Guild.GetApplicationCommandsAsync());
+
+        SocketApplicationCommand? commandInfo = commands.FirstOrDefault(applicationCommand => string.Equals(applicationCommand?.Name, commandName, StringComparison.OrdinalIgnoreCase));
+        if (commandInfo is null)
         {
-            await SendBaseHelpMsg(context);
+            await RespondAsync("Could not find the specified command.");
             return;
         }
 
-        await context.Message.ReplyAsync(embed: new EmbedBuilder()
-            .WithTitle(command.Name.FirstCharToUpper())
-            .WithDescription(command.Syntax.CodeLine().Replace("{Prefix}", Bot.Config.Prefix) + Environment.NewLine + command.Description)
-            .WithFooter(Bot.Config.Translations.CommandListFooter.Replace("{Prefix}", Bot.Config.Prefix))
-            .WithColor(Color.Red).Build());
+        await RespondAsync(embed: HelpMessage(commandInfo));
     }
 
-    private static async Task SendBaseHelpMsg(SocketCommandContext ctx)
+    private static Embed HelpMessage(SocketApplicationCommand applicationCommand)
     {
-        StringBuilder commandList = new StringBuilder();
+        return new EmbedBuilder()
+            .WithTitle(applicationCommand.Name.FirstCharToUpper())
+            .WithDescription(applicationCommand.Description + Environment.NewLine + $"\nUsages:\n{string.Join(Environment.NewLine, GetUsages(applicationCommand.Options))}")
+            .WithColor(Color.Red)
+            .Build();
+    }
 
-        List<Command> withoutCategory = new List<Command>();
-        foreach ((string category, List<Command> commands) in AvailableCommands)
+    private static IEnumerable<string> GetUsages(IEnumerable<SocketApplicationCommandOption> options)
+    {
+        if (options is null)
+            throw new ArgumentNullException(nameof(options));
+
+        foreach (var option in options)
         {
-            if (string.IsNullOrEmpty(category))
+            string name = option.Type is ApplicationCommandOptionType.SubCommand or ApplicationCommandOptionType.SubCommandGroup
+                ? option.Name
+                : option.IsRequired.HasValue && option.IsRequired.Value
+                    ? $"<{option.Name}>"
+                    : $"[{option.Name}]";
+
+            if (option.Options.Count == 0)
             {
-                withoutCategory.AddRange(commands);
+                yield return name;
                 continue;
             }
 
-            if (commands.All(command => command.IsHidden || (command.IsStaff && !ctx.User.IsStaff())))
-                continue;
-
-            commandList.AppendLine().AppendLine().Append(category.Bold().Underline());
-            AppendCommands(ref commandList, commands, ctx.User);
+            yield return $"{name} {string.Join(' ', GetUsages(option.Options))}";
         }
-
-        if (withoutCategory.Count > 0 && !withoutCategory.All(command => command.IsHidden || (command.IsStaff && !ctx.User.IsStaff())))
-        {
-            commandList.AppendLine().AppendLine().Append(Bot.Config.Translations.Uncategorized.Bold().Underline());
-            AppendCommands(ref commandList, withoutCategory, ctx.User);
-        }
-
-        await ctx.Message.ReplyAsync(embed: new EmbedBuilder()
-            .WithTitle("Available Commands")
-            .WithDescription(commandList.ToString())
-            .WithFooter(Bot.Config.Translations.CommandListFooter.Replace("{Prefix}", Bot.Config.Prefix))
-            .WithColor(Color.DarkRed).Build());
     }
 
-    private static void AppendCommands(ref StringBuilder stringBuilder, IEnumerable<Command> commands, SocketUser socketUser)
+    private async Task<Embed> BaseHelpMessage()
     {
-        foreach (Command command in commands)
-        {
-            if (command.IsHidden || (command.IsStaff && !socketUser.IsStaff()))
-                continue;
+        List<SocketApplicationCommand> commands = new List<SocketApplicationCommand>();
+        commands.AddRange(await Context.Client.GetGlobalApplicationCommandsAsync());
 
-            stringBuilder.AppendLine().Append(command.Name.Bold()).Append(' ').Append(command.Description);
-        }
+        if (Context.Guild is not null)
+            commands.AddRange(await Context.Guild.GetApplicationCommandsAsync());
+
+        commands.Sort((command1, command2) => string.Compare(command1.Name, command2.Name, StringComparison.OrdinalIgnoreCase));
+
+        return new EmbedBuilder()
+            .WithTitle("Available Commands")
+            .WithDescription(string.Join(Environment.NewLine, commands.Select(command => $"{command.Name.Bold()} - {command.Description}")))
+            .WithColor(Color.DarkRed)
+            .Build();
     }
 }

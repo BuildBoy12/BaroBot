@@ -7,43 +7,17 @@
 
 namespace BaroBot.Commands;
 
-using System;
-using System.Threading.Tasks;
-using BaroBot.API;
-using Discord.Commands;
+using Discord.Interactions;
 
-/// <inheritdoc />
-public class PingCommand : Command
+/// <summary>
+/// Contains the ping command.
+/// </summary>
+public class PingCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    /// <inheritdoc />
-    public override bool IsEnabled { get; set; } = true;
-
-    /// <inheritdoc />
-    public override string Name { get; set; } = "ping";
-
-    /// <inheritdoc/>
-    public override string[] Aliases { get; set; } = Array.Empty<string>();
-
-    /// <inheritdoc/>
-    public override string Syntax { get; set; } = "{Prefix}ping";
-
-    /// <inheritdoc />
-    public override string Description { get; set; } = "Replies with the bots current latency.";
-
-    /// <inheritdoc/>
-    public override bool IsStaff { get; set; } = false;
-
-    /// <inheritdoc />
-    public override string Category { get; set; } = "Base";
-
     /// <summary>
-    /// Gets or sets the response to the 'ping' command.
+    /// Handles execution of the ping command.
     /// </summary>
-    public string Response { get; set; } = "Pong! {Latency}ms";
-
-    /// <inheritdoc/>
-    public override async Task Run(ArraySegment<string> arguments, SocketCommandContext context)
-    {
-        await context.Channel.SendMessageAsync(Response.Replace("{Latency}", Bot.Client.Latency.ToString()));
-    }
+    /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    [SlashCommand("ping", "Replies with the latency of the bot")]
+    public async Task Execute() => await RespondAsync($"Pong! {Context.Client.Latency}ms");
 }

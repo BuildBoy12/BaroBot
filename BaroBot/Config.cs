@@ -7,8 +7,7 @@
 
 namespace BaroBot;
 
-using System.ComponentModel;
-using System.IO;
+using BaroBot.API;
 using BaroBot.Configs;
 using YamlDotNet.Serialization;
 
@@ -21,60 +20,33 @@ public class Config
     private static readonly IDeserializer Deserializer = new DeserializerBuilder().Build();
 
     /// <summary>
-    /// Gets or sets the character(s) that a message must start with to be considered a command.
+    /// Gets or sets the discord token to login with.
     /// </summary>
-    [Description("The character(s) that a message must start with to be considered a command.")]
-    public string Prefix { get; set; } = "!";
-
-    /// <summary>
-    /// Gets or sets a value indicating whether debug messages should be sent.
-    /// </summary>
-    [Description("Indicates whether debug messages should be sent.")]
-    public bool Debug { get; set; } = false;
-
-    /// <summary>
-    /// Gets or sets the token to sign into discord with.
-    /// </summary>
-    [Description("The token to sign into discord with.")]
     public string DiscordToken { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets all discord roles considered to be staff that should have access to administrative actions.
+    /// Gets or sets the path to the local database file.
     /// </summary>
-    [Description("All discord roles considered to be staff that should have access to administrative actions.")]
-    public ulong[] StaffRoles { get; set; } =
+    public string DatabaseFile { get; set; } = "BaroBot.db";
+
+    /// <summary>
+    /// Gets or sets configs related to message logging.
+    /// </summary>
+    public MessageLoggingConfig MessageLogging { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the available names for rented channels to generate with.
+    /// </summary>
+    public List<string> RentNames { get; set; } = new()
     {
-        00000,
+        "{0}'s Room",
+        "Casa de {0}",
+        "{0}'s Safety Closet",
+        "{0}'s Special Hell",
+        "{0}'s Stash",
+        "{0}'s Hidey Hole",
+        "Taco",
     };
-
-    /// <summary>
-    /// Gets or sets all discord user ids considered to be staff that should have access to administrative actions.
-    /// </summary>
-    [Description("All discord user ids considered to be staff that should have access to administrative actions.")]
-    public ulong[] StaffUsers { get; set; } =
-    {
-        00000,
-    };
-
-    /// <summary>
-    /// Gets or sets miscellaneous translations.
-    /// </summary>
-    public Translations Translations { get; set; } = new();
-
-    /// <summary>
-    /// Gets or sets all command translations.
-    /// </summary>
-    public Configs.Commands Commands { get; set; } = new();
-
-    /// <summary>
-    /// Gets or sets all configs related to message logging.
-    /// </summary>
-    public MessageLogging MessageLogging { get; set; } = new();
-
-    /// <summary>
-    /// Gets or sets all renting configs.
-    /// </summary>
-    public Renting Renting { get; set; } = new();
 
     /// <summary>
     /// Generates a <see cref="Config"/> object from the config file.

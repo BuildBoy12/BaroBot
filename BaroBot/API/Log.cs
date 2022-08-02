@@ -5,7 +5,7 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot;
+namespace BaroBot.API;
 
 using System;
 using Discord;
@@ -25,9 +25,10 @@ public static class Log
     /// Sends a message marked with a <see cref="LogSeverity.Debug"/> flair.
     /// </summary>
     /// <param name="message">The message to be sent to the console.</param>
-    public static void Debug(object message)
+    /// <param name="shouldSend">Whether the log should be sent.</param>
+    public static void Debug(object message, bool shouldSend = true)
     {
-        if (Bot.Config.Debug)
+        if (shouldSend)
             Send(message, LogSeverity.Debug);
     }
 
