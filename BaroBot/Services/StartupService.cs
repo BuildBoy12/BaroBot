@@ -9,7 +9,6 @@ namespace BaroBot.Services;
 
 using BaroBot.API;
 using Discord;
-using Discord.Interactions;
 using Discord.WebSocket;
 
 /// <summary>
