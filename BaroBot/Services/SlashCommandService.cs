@@ -47,7 +47,7 @@ public class SlashCommandService
         Log.Info($"Registered {registeredModules.Count()} interaction modules");
 
         client.InteractionCreated += HandleInteraction;
-        client.Ready += OnReady;
+        client.Connected += OnConnected;
         interactionService.SlashCommandExecuted += HandleSlashCommand;
         interactionService.ContextCommandExecuted += HandleContextCommand;
         interactionService.ComponentCommandExecuted += HandleComponentCommand;
@@ -68,7 +68,7 @@ public class SlashCommandService
         }
     }
 
-    private async Task OnReady()
+    private async Task OnConnected()
     {
         await interactionService.RegisterCommandsGloballyAsync();
         Log.Info($"Registered {interactionService.SlashCommands.Count} slash commands");
