@@ -1,0 +1,51 @@
+// -----------------------------------------------------------------------
+// <copyright file="ToggleCommand.cs" company="Build">
+// Copyright (c) Build. All rights reserved.
+// Licensed under the MIT license.
+// </copyright>
+// -----------------------------------------------------------------------
+
+namespace BaroBot.Commands.RoleCommands;
+
+using BaroBot.Database.Models;
+using Discord;
+using Discord.Interactions;
+using Discord.WebSocket;
+
+public partial class RoleCommand
+{
+    /// <summary>
+    /// Adds or removes the specified role from a user.
+    /// </summary>
+    /// <param name="role">The role to toggle.</param>
+    /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    [SlashCommand("toggle", "Adds or removes a role")]
+    public async Task Toggle([Summary("role", "The role to add or remove")] IRole role)
+    {
+        Category? category = categoryCollection.Get(role.Name, Context.Guild);
+        if (category == null)
+        {
+            Embed? availableRoles = AvailableRoles();
+            if (availableRoles == null)
+            {
+                await RespondAsync("There are no toggleable roles available in this server.");
+                return;
+            }
+
+            await RespondAsync(embed: availableRoles);
+            return;
+        }
+
+        SocketGuildUser socketGuildUser = Context.Guild.GetUser(Context.User.Id);
+        if (socketGuildUser.Roles.Contains(role))
+        {
+            await socketGuildUser.RemoveRoleAsync(role);
+            await RespondAsync("Role removed successfully.");
+        }
+        else
+        {
+            await socketGuildUser.AddRoleAsync(role);
+            await RespondAsync("Role added successfully.");
+        }
+    }
+}

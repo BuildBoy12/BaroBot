@@ -8,7 +8,6 @@
 namespace BaroBot;
 
 using BaroBot.API;
-using BaroBot.Configs;
 using YamlDotNet.Serialization;
 
 /// <summary>
@@ -28,25 +27,6 @@ public class Config
     /// Gets or sets the path to the local database file.
     /// </summary>
     public string DatabaseFile { get; set; } = "BaroBot.db";
-
-    /// <summary>
-    /// Gets or sets configs related to message logging.
-    /// </summary>
-    public MessageLoggingConfig MessageLogging { get; set; } = new();
-
-    /// <summary>
-    /// Gets or sets the available names for rented channels to generate with.
-    /// </summary>
-    public List<string> RentNames { get; set; } = new()
-    {
-        "{0}'s Room",
-        "Casa de {0}",
-        "{0}'s Safety Closet",
-        "{0}'s Special Hell",
-        "{0}'s Stash",
-        "{0}'s Hidey Hole",
-        "Taco",
-    };
 
     /// <summary>
     /// Generates a <see cref="Config"/> object from the config file.

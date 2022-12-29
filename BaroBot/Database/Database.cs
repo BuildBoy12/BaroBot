@@ -10,7 +10,6 @@ namespace BaroBot.Database;
 using System.Reflection;
 using BaroBot.API;
 using BaroBot.Database.API;
-using BaroBot.Database.Collections;
 using LiteDB;
 
 /// <summary>

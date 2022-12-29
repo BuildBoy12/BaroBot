@@ -61,7 +61,7 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
         if (options is null)
             throw new ArgumentNullException(nameof(options));
 
-        foreach (var option in options)
+        foreach (SocketApplicationCommandOption option in options)
         {
             string name = option.Type is ApplicationCommandOptionType.SubCommand or ApplicationCommandOptionType.SubCommandGroup
                 ? option.Name

@@ -7,7 +7,8 @@
 
 namespace BaroBot.Services;
 
-using BaroBot.API;
+using BaroBot.Database.Collections;
+using BaroBot.Database.Models;
 using Discord;
 using Discord.WebSocket;
 
@@ -16,37 +17,44 @@ using Discord.WebSocket;
 /// </summary>
 public class MessageLoggingService
 {
-    private readonly DiscordSocketClient discord;
-    private readonly Config config;
-    private SocketTextChannel? logChannel;
+    private readonly GuildConfigurationCollection configCollection;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageLoggingService"/> class.
     /// </summary>
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    /// <param name="config">An instance of the <see cref="Config"/> class.</param>
-    public MessageLoggingService(DiscordSocketClient discord, Config config)
+    /// <param name="configCollection">An instance of the <see cref="GuildConfigurationCollection"/> class.</param>
+    public MessageLoggingService(DiscordSocketClient discord, GuildConfigurationCollection configCollection)
     {
-        this.discord = discord;
-        this.config = config;
+        this.configCollection = configCollection;
         discord.MessageDeleted += OnMessageDeleted;
         discord.MessageUpdated += OnMessageUpdated;
     }
 
     private async Task OnMessageDeleted(Cacheable<IMessage, ulong> message, Cacheable<IMessageChannel, ulong> channel)
     {
-        if (RefreshChannel())
-            await SendLogMessage("Message Deleted", $"Author: {(await message.GetOrDownloadAsync()).Author.Mention}\nMessage: {(await message.GetOrDownloadAsync()).Content}\nChannel: <#{(await channel.GetOrDownloadAsync()).Id}>", Color.DarkOrange);
+        if (channel.Value is not SocketGuildChannel guildChannel)
+            return;
+
+        IMessage deletedMessage = await message.GetOrDownloadAsync();
+        await SendLogMessage(guildChannel.Guild, "Message Deleted", $"Author: {deletedMessage.Author.Mention}\nMessage: {deletedMessage.Content}\nChannel: <#{deletedMessage.Channel.Id}>", Color.DarkOrange);
     }
 
     private async Task OnMessageUpdated(Cacheable<IMessage, ulong> before, SocketMessage after, ISocketMessageChannel channel)
     {
-        if (RefreshChannel() && (await before.GetOrDownloadAsync()).Content != after.Content)
-            await SendLogMessage("Message Edited", $"Author: {(await before.GetOrDownloadAsync()).Author.Mention}\nOriginal: {(await before.GetOrDownloadAsync()).Content}\nEdited: {after.Content}\nChannel: <#{channel.Id}>", Color.Orange);
+        if (channel is not SocketGuildChannel guildChannel)
+            return;
+
+        IMessage beforeMessage = await before.GetOrDownloadAsync();
+        if (beforeMessage.Content != after.Content)
+            await SendLogMessage(guildChannel.Guild, "Message Edited", $"Author: {beforeMessage.Author.Mention}\nOriginal: {beforeMessage.Content}\nEdited: {after.Content}\nChannel: <#{channel.Id}>", Color.Orange);
     }
 
-    private async Task SendLogMessage(string title, string description, Color color)
+    private async Task SendLogMessage(SocketGuild guild, string title, string description, Color color)
     {
+        if (GetChannel(guild) is not SocketTextChannel textChannel)
+            return;
+
         Embed embed = new EmbedBuilder()
             .WithTitle(title)
             .WithDescription(description)
@@ -54,23 +62,15 @@ public class MessageLoggingService
             .WithCurrentTimestamp()
             .Build();
 
-        await logChannel!.SendMessageAsync(embed: embed);
+        await textChannel.SendMessageAsync(embed: embed);
     }
 
-    private bool RefreshChannel()
+    private SocketTextChannel? GetChannel(SocketGuild guild)
     {
-        if (logChannel != null)
-            return true;
+        GuildConfig config = configCollection.GetOrCreate(guild);
+        if (config.LogChannelId == 0 || guild.GetChannel(config.LogChannelId) is not SocketTextChannel channel)
+            return null;
 
-        SocketGuild guild = discord.GetGuild(config.MessageLogging.GuildId);
-        SocketGuildChannel? channel = guild?.GetChannel(config.MessageLogging.ChannelId);
-        if (channel is not SocketTextChannel socketTextChannel)
-        {
-            Log.Error("Could not get message logging channel.");
-            return false;
-        }
-
-        logChannel = socketTextChannel;
-        return true;
+        return channel;
     }
 }

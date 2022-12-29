@@ -7,6 +7,7 @@
 
 namespace BaroBot.Database.Models;
 
+using BaroBot.API;
 using BaroBot.Database.API;
 using Discord;
 using Discord.Rest;
@@ -59,7 +60,7 @@ public class Category : IDatabaseEntity
     /// <summary>
     /// Gets or sets name of the category.
     /// </summary>
-    public string? Name { get; set; }
+    public string Name { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the id of the guild the category was created in.
@@ -75,4 +76,35 @@ public class Category : IDatabaseEntity
     /// Gets or sets the id of the role.
     /// </summary>
     public ulong RoleId { get; set; }
+
+    /// <summary>
+    /// Deletes the category.
+    /// </summary>
+    /// <param name="client">An instance of the current <see cref="DiscordSocketClient"/>.</param>
+    /// <returns>A value indicating whether the category was successfully deleted.</returns>
+    public async Task<bool> Delete(DiscordSocketClient client)
+    {
+        SocketGuild? guild = client.GetGuild(GuildId);
+        if (guild is null)
+        {
+            Log.Warn($"Guild not found while deleting category '{Name}'");
+            return false;
+        }
+
+        SocketCategoryChannel? category = guild.GetCategoryChannel(CategoryId);
+        SocketRole? role = guild.GetRole(RoleId);
+
+        if (category is null || role is null)
+        {
+            Log.Warn($"Category or role not found while deleting category '{Name}'");
+            return false;
+        }
+
+        foreach (SocketGuildChannel channel in category.Channels)
+            await channel.DeleteAsync();
+
+        await category.DeleteAsync();
+        await role.DeleteAsync();
+        return true;
+    }
 }

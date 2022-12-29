@@ -32,26 +32,27 @@ public class RentGeneratorService
         manageRoles: PermValue.Allow);
 
     private readonly Random random = new();
-    private readonly Config config;
     private readonly DiscordSocketClient client;
+    private readonly GuildConfigurationCollection configCollection;
     private readonly RentGeneratorCollection rentGeneratorCollection;
     private readonly RentedChannelCollection rentedChannelCollection;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RentGeneratorService"/> class.
     /// </summary>
-    /// <param name="config">The configured instance of the <see cref="Config"/> class.</param>
+    /// <param name="configCollection">The configured instance of the <see cref="GuildConfigurationCollection"/> class.</param>
     /// <param name="database">The instance of <see cref="LiteDatabase"/> containing the Collection.</param>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    public RentGeneratorService(Config config, Database database, DiscordSocketClient client)
+    public RentGeneratorService(GuildConfigurationCollection configCollection, Database database, DiscordSocketClient client)
     {
-        this.config = config;
+        this.configCollection = configCollection;
         this.client = client;
         rentGeneratorCollection = database.GetCollection<RentGeneratorCollection>()!;
         rentedChannelCollection = database.GetCollection<RentedChannelCollection>()!;
         client.Ready += OnReady;
         client.UserVoiceStateUpdated += OnUserVoiceStateUpdated;
         client.ChannelDestroyed += OnChannelDestroyed;
+        client.ChannelUpdated += ChannelUpdated;
     }
 
     /// <summary>
@@ -99,6 +100,38 @@ public class RentGeneratorService
         return Task.CompletedTask;
     }
 
+    private async Task ChannelUpdated(SocketChannel original, SocketChannel updated)
+    {
+        if (original is not SocketVoiceChannel || updated is not SocketVoiceChannel updatedVoiceChannel)
+            return;
+
+        RentedChannel? rentedChannel = rentedChannelCollection.Get(updatedVoiceChannel);
+        if (rentedChannel == null)
+            return;
+
+        foreach (Overwrite permissionOverwrite in updatedVoiceChannel.PermissionOverwrites.ToList())
+        {
+            dynamic targetObject = permissionOverwrite.TargetType == PermissionTarget.Role
+                ? updatedVoiceChannel.Guild.GetRole(permissionOverwrite.TargetId)
+                : updatedVoiceChannel.Guild.GetUser(permissionOverwrite.TargetId);
+
+            if (updatedVoiceChannel.GetPermissionOverwrite(targetObject) is not OverwritePermissions permissions)
+                return;
+
+            if (permissionOverwrite.Permissions.DeafenMembers == PermValue.Allow ||
+                permissionOverwrite.Permissions.MentionEveryone == PermValue.Allow ||
+                permissionOverwrite.Permissions.MoveMembers == PermValue.Allow ||
+                permissionOverwrite.Permissions.MuteMembers == PermValue.Allow)
+            {
+                await updatedVoiceChannel.AddPermissionOverwriteAsync(targetObject, permissions.Modify(
+                    deafenMembers: PermValue.Inherit,
+                    mentionEveryone: PermValue.Inherit,
+                    moveMembers: PermValue.Inherit,
+                    muteMembers: PermValue.Inherit));
+            }
+        }
+    }
+
     private async Task GenerateChannel(SocketUser socketUser, IVoiceChannel voiceChannel)
     {
         if (voiceChannel.Guild is not SocketGuild guild)
@@ -114,7 +147,11 @@ public class RentGeneratorService
             return;
         }
 
-        string name = config.RentNames[random.Next(config.RentNames.Count)];
+        GuildConfig guildConfig = configCollection.GetOrCreate(guild);
+        string name = guildConfig.RentNames.Count > 0
+            ? guildConfig.RentNames[random.Next(guildConfig.RentNames.Count)]
+            : "{0}'s Channel";
+
         string formattedName = string.Format(name, guildUser.Nickname ?? guildUser.Username);
 
         RestVoiceChannel rentedVoiceChannel = await guild.CreateVoiceChannelAsync(formattedName, channel =>

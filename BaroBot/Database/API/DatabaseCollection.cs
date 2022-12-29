@@ -7,6 +7,7 @@
 
 namespace BaroBot.Database.API;
 
+using System.Linq.Expressions;
 using LiteDB;
 
 /// <summary>
@@ -14,7 +15,7 @@ using LiteDB;
 /// </summary>
 /// <typeparam name="T">The <see cref="Type"/> of item to store.</typeparam>
 public abstract class DatabaseCollection<T> : IDatabaseCollection
-    where T : IDatabaseEntity
+    where T : IDatabaseEntity, new()
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="DatabaseCollection{T}"/> class.
@@ -36,4 +37,13 @@ public abstract class DatabaseCollection<T> : IDatabaseCollection
 
     /// <inheritdoc cref="ILiteCollection{T}.Delete"/>
     public bool Delete(BsonValue value) => Collection.Delete(value);
+
+    /// <inheritdoc cref="ILiteCollection{T}.FindById"/>
+    public T? FindById(int id) => Collection.FindById(id);
+
+    /// <inheritdoc cref="ILiteCollection{T}.FindOne(Expression{Func{T,bool}})"/>
+    public T? FindOne(Expression<Func<T, bool>> expression) => Collection.FindOne(expression);
+
+    /// <inheritdoc cref="ILiteCollection{T}.Upsert(T)"/>
+    public void Upsert(T entity) => Collection.Upsert(entity);
 }
