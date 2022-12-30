@@ -43,7 +43,10 @@ public class SlashCommandService
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     public async Task InstallCommandsAsync()
     {
-        IEnumerable<ModuleInfo> registeredModules = await interactionService.AddModulesAsync(Assembly.GetEntryAssembly(), services);
+        foreach (KeyValuePair<Type, TypeConverter> typeConverter in GetTypeConverters())
+            interactionService.AddTypeConverter(typeConverter.Key, typeConverter.Value);
+
+        IEnumerable<ModuleInfo> registeredModules = await interactionService.AddModulesAsync(Assembly.GetExecutingAssembly(), services);
         Log.Info($"Registered {registeredModules.Count()} interaction modules");
 
         client.InteractionCreated += HandleInteraction;
@@ -51,6 +54,18 @@ public class SlashCommandService
         interactionService.SlashCommandExecuted += HandleSlashCommand;
         interactionService.ContextCommandExecuted += HandleContextCommand;
         interactionService.ComponentCommandExecuted += HandleComponentCommand;
+    }
+
+    private static Dictionary<Type, TypeConverter> GetTypeConverters()
+    {
+        return Assembly.GetExecutingAssembly().GetTypes()
+            .Where(type => type.IsClass && !type.IsAbstract && typeof(TypeConverter).IsAssignableFrom(type))
+            .Select(type => new
+            {
+                Target = type.BaseType!.GetGenericArguments()[0],
+                ClassInstance = (TypeConverter)Activator.CreateInstance(type)!,
+            })
+            .ToDictionary(t => t.Target, t => t.ClassInstance);
     }
 
     private async Task HandleInteraction(SocketInteraction interaction)
