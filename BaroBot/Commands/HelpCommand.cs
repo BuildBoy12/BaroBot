@@ -25,9 +25,10 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
     [SlashCommand("help", "Displays information of a specific command")]
     public async Task Execute(string commandName = "")
     {
+        await DeferAsync();
         if (string.IsNullOrEmpty(commandName))
         {
-            await RespondAsync(embed: await BaseHelpMessage());
+            await FollowupAsync(embed: await BaseHelpMessage());
             return;
         }
 
@@ -35,11 +36,11 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
         SocketApplicationCommand? command = allCommands.FirstOrDefault(command => string.Equals(command.Name, commandName, StringComparison.OrdinalIgnoreCase));
         if (command is null)
         {
-            await RespondAsync("Could not find the specified command.");
+            await FollowupAsync("Could not find the specified command.");
             return;
         }
 
-        await RespondAsync(embed: new EmbedBuilder()
+        await FollowupAsync(embed: new EmbedBuilder()
             .WithTitle(command.Name.FirstCharToUpper())
             .WithDescription(command.Description + Environment.NewLine + $"\nUsages:\n{string.Join(Environment.NewLine, GetUsages(command.Options))}")
             .WithColor(Color.Red)
