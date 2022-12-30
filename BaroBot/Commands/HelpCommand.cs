@@ -20,9 +20,9 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
     /// <summary>
     /// Handles execution of the help command.
     /// </summary>
-    /// <param name="commandName">The name of the command to get help for. Null or empty strings will execute the base help message.</param>
-    /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    [SlashCommand("help", "Displays available commands")]
+    /// <param name="commandName">The command to get help for.</param>
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    [SlashCommand("help", "Displays information of a specific command")]
     public async Task Execute(string commandName = "")
     {
         if (string.IsNullOrEmpty(commandName))
@@ -31,37 +31,27 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
             return;
         }
 
-        List<SocketApplicationCommand?> commands = new();
-        commands.AddRange(await Context.Client.GetGlobalApplicationCommandsAsync());
-
-        if (Context.Guild is not null)
-            commands.AddRange(await Context.Guild.GetApplicationCommandsAsync());
-
-        SocketApplicationCommand? commandInfo = commands.FirstOrDefault(applicationCommand => string.Equals(applicationCommand?.Name, commandName, StringComparison.OrdinalIgnoreCase));
-        if (commandInfo is null)
+        IReadOnlyCollection<SocketApplicationCommand> allCommands = await Context.Client.GetGlobalApplicationCommandsAsync();
+        SocketApplicationCommand? command = allCommands.FirstOrDefault(command => string.Equals(command.Name, commandName, StringComparison.OrdinalIgnoreCase));
+        if (command is null)
         {
             await RespondAsync("Could not find the specified command.");
             return;
         }
 
-        await RespondAsync(embed: HelpMessage(commandInfo));
-    }
-
-    private static Embed HelpMessage(SocketApplicationCommand applicationCommand)
-    {
-        return new EmbedBuilder()
-            .WithTitle(applicationCommand.Name.FirstCharToUpper())
-            .WithDescription(applicationCommand.Description + Environment.NewLine + $"\nUsages:\n{string.Join(Environment.NewLine, GetUsages(applicationCommand.Options))}")
+        await RespondAsync(embed: new EmbedBuilder()
+            .WithTitle(command.Name.FirstCharToUpper())
+            .WithDescription(command.Description + Environment.NewLine + $"\nUsages:\n{string.Join(Environment.NewLine, GetUsages(command.Options))}")
             .WithColor(Color.Red)
-            .Build();
+            .Build());
     }
 
-    private static IEnumerable<string> GetUsages(IEnumerable<SocketApplicationCommandOption> options)
+    private static IEnumerable<string> GetUsages(IEnumerable<IApplicationCommandOption> options)
     {
         if (options is null)
             throw new ArgumentNullException(nameof(options));
 
-        foreach (SocketApplicationCommandOption option in options)
+        foreach (IApplicationCommandOption option in options)
         {
             string name = option.Type is ApplicationCommandOptionType.SubCommand or ApplicationCommandOptionType.SubCommandGroup
                 ? option.Name

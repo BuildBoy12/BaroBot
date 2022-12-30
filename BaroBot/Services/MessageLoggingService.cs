@@ -7,6 +7,7 @@
 
 namespace BaroBot.Services;
 
+using BaroBot.Database;
 using BaroBot.Database.Collections;
 using BaroBot.Database.Models;
 using Discord;
@@ -22,11 +23,11 @@ public class MessageLoggingService
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageLoggingService"/> class.
     /// </summary>
+    /// <param name="database">An instance of the <see cref="Database"/> class.</param>
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    /// <param name="configCollection">An instance of the <see cref="GuildConfigurationCollection"/> class.</param>
-    public MessageLoggingService(DiscordSocketClient discord, GuildConfigurationCollection configCollection)
+    public MessageLoggingService(Database database, DiscordSocketClient discord)
     {
-        this.configCollection = configCollection;
+        configCollection = database.GetCollection<GuildConfigurationCollection>();
         discord.MessageDeleted += OnMessageDeleted;
         discord.MessageUpdated += OnMessageUpdated;
     }

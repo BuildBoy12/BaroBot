@@ -40,15 +40,14 @@ public class RentGeneratorService
     /// <summary>
     /// Initializes a new instance of the <see cref="RentGeneratorService"/> class.
     /// </summary>
-    /// <param name="configCollection">The configured instance of the <see cref="GuildConfigurationCollection"/> class.</param>
     /// <param name="database">The instance of <see cref="LiteDatabase"/> containing the Collection.</param>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    public RentGeneratorService(GuildConfigurationCollection configCollection, Database database, DiscordSocketClient client)
+    public RentGeneratorService(Database database, DiscordSocketClient client)
     {
-        this.configCollection = configCollection;
         this.client = client;
-        rentGeneratorCollection = database.GetCollection<RentGeneratorCollection>()!;
-        rentedChannelCollection = database.GetCollection<RentedChannelCollection>()!;
+        configCollection = database.GetCollection<GuildConfigurationCollection>();
+        rentGeneratorCollection = database.GetCollection<RentGeneratorCollection>();
+        rentedChannelCollection = database.GetCollection<RentedChannelCollection>();
         client.Ready += OnReady;
         client.UserVoiceStateUpdated += OnUserVoiceStateUpdated;
         client.ChannelDestroyed += OnChannelDestroyed;

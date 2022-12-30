@@ -39,21 +39,19 @@ public class Database
     /// </summary>
     /// <typeparam name="T">The <see cref="Type"/> of the collection.</typeparam>
     /// <returns>The stored collection, or null if it is not registered.</returns>
-    public T? GetCollection<T>()
-        where T : IDatabaseCollection
-    {
-        if (collections.TryGetValue(typeof(T), out object? collection))
-            return (T)collection;
-
-        return default;
-    }
+    public T GetCollection<T>()
+        where T : IDatabaseCollection =>
+        (T)collections[typeof(T)];
 
     private void RegisterCollections()
     {
-        foreach (Type type in Assembly.GetEntryAssembly()!.GetTypes())
+        foreach (Type type in Assembly.GetExecutingAssembly().GetTypes())
         {
-            if (typeof(IDatabaseCollection).IsAssignableFrom(type) && !type.IsAbstract && !type.ContainsGenericParameters)
+            if (!type.IsAbstract && !type.ContainsGenericParameters &&
+                typeof(IDatabaseCollection).IsAssignableFrom(type))
+            {
                 collections.Add(type, Activator.CreateInstance(type, database)!);
+            }
         }
     }
 }

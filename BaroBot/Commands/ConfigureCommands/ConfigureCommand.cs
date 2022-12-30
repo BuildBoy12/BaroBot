@@ -7,6 +7,7 @@
 
 namespace BaroBot.Commands.ConfigureCommands;
 
+using BaroBot.Database;
 using BaroBot.Database.Collections;
 using Discord.Interactions;
 
@@ -17,14 +18,14 @@ using Discord.Interactions;
 [Group("configure", "Commands related to configuring a guilds preferences")]
 public partial class ConfigureCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly GuildConfigurationCollection configurationCollection;
+    private readonly GuildConfigurationCollection configCollection;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ConfigureCommand"/> class.
     /// </summary>
-    /// <param name="configurationCollection">An instance of the <see cref="GuildConfigurationCollection"/> collection.</param>
-    public ConfigureCommand(GuildConfigurationCollection configurationCollection)
+    /// <param name="database">An instance of the <see cref="Database"/> collection.</param>
+    public ConfigureCommand(Database database)
     {
-        this.configurationCollection = configurationCollection;
+        configCollection = database.GetCollection<GuildConfigurationCollection>();
     }
 }

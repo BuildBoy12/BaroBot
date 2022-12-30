@@ -20,6 +20,7 @@ using Discord.WebSocket;
 public partial class CategoryCommand : InteractionModuleBase<SocketInteractionContext>
 {
     private readonly CategoryCollection categoryCollection;
+    private readonly GuildConfigurationCollection configCollection;
     private readonly DiscordSocketClient client;
 
     /// <summary>
@@ -29,7 +30,8 @@ public partial class CategoryCommand : InteractionModuleBase<SocketInteractionCo
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     public CategoryCommand(Database database, DiscordSocketClient client)
     {
-        categoryCollection = database.GetCollection<CategoryCollection>()!;
+        categoryCollection = database.GetCollection<CategoryCollection>();
+        configCollection = database.GetCollection<GuildConfigurationCollection>();
         this.client = client;
     }
 }

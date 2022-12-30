@@ -26,7 +26,7 @@ public class RentGeneratorCommand : InteractionModuleBase<SocketInteractionConte
     /// <param name="database">An instance of the <see cref="Database"/> class.</param>
     public RentGeneratorCommand(Database database)
     {
-        rentGeneratorCollection = database.GetCollection<RentGeneratorCollection>()!;
+        rentGeneratorCollection = database.GetCollection<RentGeneratorCollection>();
     }
 
     /// <summary>

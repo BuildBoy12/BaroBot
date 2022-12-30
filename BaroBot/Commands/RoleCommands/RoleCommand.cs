@@ -28,7 +28,7 @@ public partial class RoleCommand : InteractionModuleBase<SocketInteractionContex
     /// <param name="database">An instance of the <see cref="Database"/> class.</param>
     public RoleCommand(Database database)
     {
-        categoryCollection = database.GetCollection<CategoryCollection>()!;
+        categoryCollection = database.GetCollection<CategoryCollection>();
     }
 
     private Embed? AvailableRoles()
