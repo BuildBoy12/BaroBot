@@ -18,6 +18,7 @@ using Discord.WebSocket;
 /// </summary>
 public class MessageLoggingService
 {
+    private readonly Dictionary<ulong, ITextChannel> channelCache = new();
     private readonly GuildConfigurationCollection configCollection;
 
     /// <summary>
@@ -53,7 +54,7 @@ public class MessageLoggingService
 
     private async Task SendLogMessage(SocketGuild guild, string title, string description, Color color)
     {
-        if (GetChannel(guild) is not SocketTextChannel textChannel)
+        if (GetChannel(guild) is not ITextChannel textChannel)
             return;
 
         Embed embed = new EmbedBuilder()
@@ -66,12 +67,20 @@ public class MessageLoggingService
         await textChannel.SendMessageAsync(embed: embed);
     }
 
-    private SocketTextChannel? GetChannel(SocketGuild guild)
+    private ITextChannel? GetChannel(SocketGuild guild)
     {
         GuildConfig config = configCollection.GetOrCreate(guild);
-        if (config.LogChannelId == 0 || guild.GetChannel(config.LogChannelId) is not SocketTextChannel channel)
+        if (config.LogChannelId == 0)
             return null;
 
+        if (channelCache.TryGetValue(guild.Id, out ITextChannel? textChannel) &&
+            textChannel.Id == config.LogChannelId)
+            return textChannel;
+
+        if (guild.GetChannel(config.LogChannelId) is not SocketTextChannel channel)
+            return null;
+
+        channelCache[guild.Id] = channel;
         return channel;
     }
 }
