@@ -62,6 +62,6 @@ public partial class CategoryCommand
             await channel.RemovePermissionOverwriteAsync(targetObject);
         }
 
-        await channel.AddPermissionOverwriteAsync(channel.Guild.EveryoneRole, new OverwritePermissions(sendMessages: PermValue.Deny));
+        await channel.AddPermissionOverwriteAsync(channel.Guild.EveryoneRole, new OverwritePermissions(viewChannel: PermValue.Deny));
     }
 }

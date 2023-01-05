@@ -38,21 +38,25 @@ public partial class CategoryCommand
 
         RestRole restRole = await Context.Guild.CreateRoleAsync(name, isMentionable: true, permissions: GuildPermissions.None);
         RestCategoryChannel restCategory = await Context.Guild.CreateCategoryChannelAsync(name);
-        RestTextChannel restTextChannel = await Context.Guild.CreateTextChannelAsync(textChannel, properties =>
+        await Context.Guild.CreateTextChannelAsync(textChannel, properties =>
         {
             properties.CategoryId = restCategory.Id;
+            properties.PermissionOverwrites = new List<Overwrite>
+            {
+                new(Context.Guild.EveryoneRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Deny)),
+                new(restRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Allow)),
+            };
         });
 
-        await restTextChannel.AddPermissionOverwriteAsync(Context.Guild.EveryoneRole, new OverwritePermissions(viewChannel: PermValue.Deny));
-        await restTextChannel.AddPermissionOverwriteAsync(restRole, new OverwritePermissions(viewChannel: PermValue.Allow));
-
-        RestVoiceChannel restVoiceChannel = await Context.Guild.CreateVoiceChannelAsync(voiceChannel, properties =>
+        await Context.Guild.CreateVoiceChannelAsync(voiceChannel, properties =>
         {
             properties.CategoryId = restCategory.Id;
+            properties.PermissionOverwrites = new List<Overwrite>
+            {
+                new(Context.Guild.EveryoneRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Deny)),
+                new(restRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Allow)),
+            };
         });
-
-        await restVoiceChannel.AddPermissionOverwriteAsync(Context.Guild.EveryoneRole, new OverwritePermissions(viewChannel: PermValue.Deny));
-        await restVoiceChannel.AddPermissionOverwriteAsync(restRole, new OverwritePermissions(viewChannel: PermValue.Allow));
 
         categoryCollection.Add(new Category(restCategory, restRole));
         await RespondAsync($"Category '{name}' created!");

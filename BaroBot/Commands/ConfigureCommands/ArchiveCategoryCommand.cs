@@ -19,7 +19,9 @@ public partial class ConfigureCommand
     /// <param name="category">The category to use.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [SlashCommand("archive-category", "Sets the category to move archived channels to")]
-    public async Task ArchiveCategory(SocketCategoryChannel category)
+    public async Task ArchiveCategory(
+        [Summary("category", "The category to move archived channels to")]
+        SocketCategoryChannel category)
     {
         GuildConfig guildConfig = configCollection.GetOrCreate(Context.Guild);
         guildConfig.ArchiveCategoryId = category.Id;

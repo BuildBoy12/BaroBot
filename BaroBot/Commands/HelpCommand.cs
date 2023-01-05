@@ -17,6 +17,23 @@ using Discord.WebSocket;
 /// </summary>
 public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
 {
+    private readonly Dictionary<IApplicationCommand, Embed> cachedEmbeds = new();
+    private List<SocketApplicationCommand>? commands;
+
+    private List<SocketApplicationCommand> Commands
+    {
+        get
+        {
+            if (commands is not null)
+                return commands;
+
+            IReadOnlyCollection<SocketApplicationCommand> allCommands = Context.Client.GetGlobalApplicationCommandsAsync().GetAwaiter().GetResult();
+            commands = allCommands.ToList();
+            commands.Sort((command1, command2) => string.Compare(command1.Name, command2.Name, StringComparison.OrdinalIgnoreCase));
+            return commands;
+        }
+    }
+
     /// <summary>
     /// Handles execution of the help command.
     /// </summary>
@@ -26,25 +43,36 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
     public async Task Execute(string commandName = "")
     {
         await DeferAsync();
+
         if (string.IsNullOrEmpty(commandName))
         {
-            await FollowupAsync(embed: await BaseHelpMessage());
+            await FollowupAsync(embed: BaseHelpMessage());
             return;
         }
 
-        IReadOnlyCollection<SocketApplicationCommand> allCommands = await Context.Client.GetGlobalApplicationCommandsAsync();
-        SocketApplicationCommand? command = allCommands.FirstOrDefault(command => string.Equals(command.Name, commandName, StringComparison.OrdinalIgnoreCase));
+        IApplicationCommand? command = Commands.FirstOrDefault(command => string.Equals(command.Name, commandName, StringComparison.OrdinalIgnoreCase));
         if (command is null)
         {
             await FollowupAsync("Could not find the specified command.");
             return;
         }
 
-        await FollowupAsync(embed: new EmbedBuilder()
+        if (!cachedEmbeds.TryGetValue(command, out Embed? embed))
+        {
+            embed = BuildHelpForCommand(command);
+            cachedEmbeds.Add(command, embed);
+        }
+
+        await FollowupAsync(embed: embed);
+    }
+
+    private static Embed BuildHelpForCommand(IApplicationCommand command)
+    {
+        return new EmbedBuilder()
             .WithTitle(command.Name.FirstCharToUpper())
             .WithDescription(command.Description + Environment.NewLine + $"\nUsages:\n{string.Join(Environment.NewLine, GetUsages(command.Options))}")
             .WithColor(Color.Red)
-            .Build());
+            .Build();
     }
 
     private static IEnumerable<string> GetUsages(IEnumerable<IApplicationCommandOption> options)
@@ -70,19 +98,11 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
         }
     }
 
-    private async Task<Embed> BaseHelpMessage()
+    private Embed BaseHelpMessage()
     {
-        List<SocketApplicationCommand> commands = new List<SocketApplicationCommand>();
-        commands.AddRange(await Context.Client.GetGlobalApplicationCommandsAsync());
-
-        if (Context.Guild is not null)
-            commands.AddRange(await Context.Guild.GetApplicationCommandsAsync());
-
-        commands.Sort((command1, command2) => string.Compare(command1.Name, command2.Name, StringComparison.OrdinalIgnoreCase));
-
         return new EmbedBuilder()
             .WithTitle("Available Commands")
-            .WithDescription(string.Join(Environment.NewLine, commands.Select(command => $"{command.Name.Bold()} - {command.Description}")))
+            .WithDescription(string.Join(Environment.NewLine, Commands.Select(command => $"{command.Name.Bold()} - {command.Description}")))
             .WithColor(Color.DarkRed)
             .Build();
     }
