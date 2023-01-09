@@ -9,6 +9,7 @@ namespace BaroBot.Database;
 
 using System.Reflection;
 using BaroBot.API;
+using BaroBot.Configuration;
 using BaroBot.Database.API;
 using LiteDB;
 
@@ -23,8 +24,8 @@ public class Database
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
     /// </summary>
-    /// <param name="config">An instance of the <see cref="Config"/> class.</param>
-    public Database(Config config)
+    /// <param name="config">An instance of the <see cref="BotConfig"/> class.</param>
+    public Database(BotConfig config)
     {
         database = new LiteDatabase(config.DatabaseFile);
         database.Checkpoint();

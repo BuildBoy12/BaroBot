@@ -5,7 +5,8 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-using BaroBot;
+using BaroBot.API;
+using BaroBot.Configuration;
 using BaroBot.Database;
 using BaroBot.Services;
 using Discord;
@@ -14,7 +15,8 @@ using Discord.WebSocket;
 using Microsoft.Extensions.DependencyInjection;
 
 ServiceCollection services = new ServiceCollection();
-ConfigureServices(services);
+if (!ConfigureServices(services))
+    return;
 
 ServiceProvider provider = services.BuildServiceProvider();
 provider.GetRequiredService<MessageLoggingService>();
@@ -24,7 +26,7 @@ await provider.GetRequiredService<StartupService>().StartAsync();
 
 await Task.Delay(-1);
 
-void ConfigureServices(ServiceCollection serviceCollection)
+bool ConfigureServices(ServiceCollection serviceCollection)
 {
     DiscordSocketClient client = new DiscordSocketClient(new DiscordSocketConfig
     {
@@ -33,12 +35,22 @@ void ConfigureServices(ServiceCollection serviceCollection)
         GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.GuildMembers,
     });
 
-    serviceCollection.AddSingleton(client)
-        .AddSingleton(new InteractionService(client))
-        .AddSingleton(Config.Generate())
-        .AddSingleton<Database>()
-        .AddSingleton<MessageLoggingService>()
-        .AddSingleton<RentGeneratorService>()
-        .AddSingleton<SlashCommandService>()
-        .AddSingleton<StartupService>();
+    try
+    {
+        serviceCollection.AddSingleton(client)
+            .AddSingleton(new InteractionService(client))
+            .AddSingleton(ConfigReader.Read())
+            .AddSingleton<Database>()
+            .AddSingleton<MessageLoggingService>()
+            .AddSingleton<RentGeneratorService>()
+            .AddSingleton<SlashCommandService>()
+            .AddSingleton<StartupService>();
+    }
+    catch (Exception e)
+    {
+        Log.Error($"An error occured while initiating services!\n{e}");
+        return false;
+    }
+
+    return true;
 }

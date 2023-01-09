@@ -8,6 +8,7 @@
 namespace BaroBot.Services;
 
 using BaroBot.API;
+using BaroBot.Configuration;
 using Discord;
 using Discord.WebSocket;
 
@@ -17,14 +18,14 @@ using Discord.WebSocket;
 public class StartupService
 {
     private readonly DiscordSocketClient discord;
-    private readonly Config config;
+    private readonly BotConfig config;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StartupService"/> class.
     /// </summary>
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    /// <param name="config">An instance of the <see cref="Config"/> class.</param>
-    public StartupService(DiscordSocketClient discord, Config config)
+    /// <param name="config">An instance of the <see cref="BotConfig"/> class.</param>
+    public StartupService(DiscordSocketClient discord, BotConfig config)
     {
         this.discord = discord;
         this.config = config;
