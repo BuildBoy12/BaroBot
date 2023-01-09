@@ -10,7 +10,7 @@ namespace BaroBot.Commands;
 using BaroBot.API;
 using Discord;
 using Discord.Interactions;
-using Discord.WebSocket;
+using Discord.Rest;
 
 /// <summary>
 /// Contains the help command.
@@ -18,21 +18,7 @@ using Discord.WebSocket;
 public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
 {
     private readonly Dictionary<IApplicationCommand, Embed> cachedEmbeds = new();
-    private List<SocketApplicationCommand>? commands;
-
-    private List<SocketApplicationCommand> Commands
-    {
-        get
-        {
-            if (commands is not null)
-                return commands;
-
-            IReadOnlyCollection<SocketApplicationCommand> allCommands = Context.Client.GetGlobalApplicationCommandsAsync().GetAwaiter().GetResult();
-            commands = allCommands.ToList();
-            commands.Sort((command1, command2) => string.Compare(command1.Name, command2.Name, StringComparison.OrdinalIgnoreCase));
-            return commands;
-        }
-    }
+    private List<RestGlobalCommand>? commands;
 
     /// <summary>
     /// Handles execution of the help command.
@@ -44,13 +30,19 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
     {
         await DeferAsync();
 
+        commands ??= await GenerateCommandCache();
         if (string.IsNullOrEmpty(commandName))
         {
-            await FollowupAsync(embed: BaseHelpMessage());
+            await FollowupAsync(embed: new EmbedBuilder()
+                .WithTitle("Available Commands")
+                .WithDescription(string.Join(Environment.NewLine, commands.Select(command => $"{command.Name.Bold()} - {command.Description}")))
+                .WithColor(Color.DarkRed)
+                .Build());
+
             return;
         }
 
-        IApplicationCommand? command = Commands.FirstOrDefault(command => string.Equals(command.Name, commandName, StringComparison.OrdinalIgnoreCase));
+        IApplicationCommand? command = commands.FirstOrDefault(command => string.Equals(command.Name, commandName, StringComparison.OrdinalIgnoreCase));
         if (command is null)
         {
             await FollowupAsync("Could not find the specified command.");
@@ -98,12 +90,11 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
         }
     }
 
-    private Embed BaseHelpMessage()
+    private async Task<List<RestGlobalCommand>> GenerateCommandCache()
     {
-        return new EmbedBuilder()
-            .WithTitle("Available Commands")
-            .WithDescription(string.Join(Environment.NewLine, Commands.Select(command => $"{command.Name.Bold()} - {command.Description}")))
-            .WithColor(Color.DarkRed)
-            .Build();
+        IReadOnlyCollection<RestGlobalCommand> allCommands = await Context.Client.Rest.GetGlobalApplicationCommands();
+        List<RestGlobalCommand> commandList = allCommands.ToList();
+        commandList.Sort((command1, command2) => string.Compare(command1.Name, command2.Name, StringComparison.OrdinalIgnoreCase));
+        return commandList;
     }
 }
