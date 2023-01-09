@@ -1,11 +1,11 @@
 // -----------------------------------------------------------------------
-// <copyright file="ArchiveCategoryCommand.cs" company="Build">
+// <copyright file="LogChannelCommand.cs" company="Build">
 // Copyright (c) Build. All rights reserved.
 // Licensed under the MIT license.
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Commands.ConfigureCommands;
+namespace BaroBot.GuildConfiguration.Commands;
 
 using BaroBot.Database.Models;
 using Discord.Interactions;
@@ -14,18 +14,18 @@ using Discord.WebSocket;
 public partial class ConfigureCommand
 {
     /// <summary>
-    /// Sets the category that holds archived channels.
+    /// Modifies the log channel for the guild.
     /// </summary>
-    /// <param name="category">The category to use.</param>
+    /// <param name="textChannel">The channel to send chat logs to.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    [SlashCommand("archive-category", "Sets the category to move archived channels to")]
-    public async Task ArchiveCategory(
-        [Summary("category", "The category to move archived channels to")]
-        SocketCategoryChannel category)
+    [SlashCommand("log-channel", "Sets the log channel for the server.")]
+    public async Task LogChannel(
+        [Summary("channel", "The channel to send chat logs to")]
+        SocketTextChannel textChannel)
     {
         GuildConfig guildConfig = configCollection.GetOrCreate(Context.Guild);
-        guildConfig.ArchiveCategoryId = category.Id;
+        guildConfig.LogChannelId = textChannel.Id;
         configCollection.Upsert(guildConfig);
-        await RespondAsync($"Set '{category.Name}' as the archive category!");
+        await RespondAsync($"Set {textChannel.Mention} as the log channel!");
     }
 }

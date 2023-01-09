@@ -5,7 +5,7 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Commands.ConfigureCommands;
+namespace BaroBot.GuildConfiguration.Commands;
 
 using BaroBot.Database;
 using BaroBot.Database.Collections;
