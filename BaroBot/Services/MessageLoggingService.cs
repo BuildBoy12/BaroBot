@@ -7,6 +7,7 @@
 
 namespace BaroBot.Services;
 
+using BaroBot.API;
 using BaroBot.Database;
 using BaroBot.Database.Collections;
 using BaroBot.Database.Models;
@@ -20,6 +21,7 @@ public class MessageLoggingService
 {
     private readonly Dictionary<ulong, ITextChannel> channelCache = new();
     private readonly GuildConfigurationCollection configCollection;
+    private readonly diff_match_patch diffPatch = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageLoggingService"/> class.
@@ -39,7 +41,7 @@ public class MessageLoggingService
             return;
 
         IMessage deletedMessage = await message.GetOrDownloadAsync();
-        await SendLogMessage(guildChannel.Guild, "Message Deleted", $"Author: {deletedMessage.Author.Mention}\nMessage: {deletedMessage.Content}\nChannel: <#{deletedMessage.Channel.Id}>", Color.DarkOrange);
+        await SendLogMessage(guildChannel.Guild, "Message Deleted", $"Author: {deletedMessage.Author.Mention}\nMessage: {deletedMessage.Content}\nChannel: {MentionUtils.MentionChannel(deletedMessage.Channel.Id)}", Color.DarkOrange);
     }
 
     private async Task OnMessageUpdated(Cacheable<IMessage, ulong> before, SocketMessage after, ISocketMessageChannel channel)
@@ -49,7 +51,10 @@ public class MessageLoggingService
 
         IMessage beforeMessage = await before.GetOrDownloadAsync();
         if (beforeMessage.Content != after.Content)
-            await SendLogMessage(guildChannel.Guild, "Message Edited", $"Author: {beforeMessage.Author.Mention}\nOriginal: {beforeMessage.Content}\nEdited: {after.Content}\nChannel: <#{channel.Id}>", Color.Orange);
+        {
+            var formattedDiffs = diffPatch.FormatDiffs(beforeMessage.Content, after.Content);
+            await SendLogMessage(guildChannel.Guild, "Message Edited", $"Author: {beforeMessage.Author.Mention}\nOriginal: {formattedDiffs.Previous}\nEdited: {formattedDiffs.Current}\nChannel: {MentionUtils.MentionChannel(channel.Id)}\n[Go To Message]({beforeMessage.GetJumpUrl()})", Color.Orange);
+        }
     }
 
     private async Task SendLogMessage(SocketGuild guild, string title, string description, Color color)
