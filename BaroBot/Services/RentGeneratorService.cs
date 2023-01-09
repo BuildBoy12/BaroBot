@@ -21,7 +21,6 @@ using LiteDB;
 /// </summary>
 public class RentGeneratorService
 {
-    // TODO: Allow management without @everyone because text chat in voice channels can ligma balls
     private static readonly OverwritePermissions DefaultPermissions = new(
         viewChannel: PermValue.Allow,
         manageChannel: PermValue.Allow,
@@ -61,14 +60,14 @@ public class RentGeneratorService
     {
         foreach (RentGenerator rentGenerator in rentGeneratorCollection.FindAll())
         {
-            SocketGuild guild = client.GetGuild(rentGenerator.GuildId);
+            SocketGuild? guild = client.GetGuild(rentGenerator.GuildId);
             if (guild?.GetChannel(rentGenerator.ChannelId) == null)
                 rentGeneratorCollection.Delete(rentGenerator.Id);
         }
 
         foreach (RentedChannel rentedChannel in rentedChannelCollection.FindAll())
         {
-            SocketGuild guild = client.GetGuild(rentedChannel.GuildId);
+            SocketGuild? guild = client.GetGuild(rentedChannel.GuildId);
             if (guild?.GetChannel(rentedChannel.ChannelId) is not SocketVoiceChannel channel || channel.ConnectedUsers.Count == 0)
                 rentedChannelCollection.Delete(rentedChannel.Id);
         }
@@ -160,7 +159,7 @@ public class RentGeneratorService
             channel.PermissionOverwrites = voiceChannel.PermissionOverwrites.ToList();
         });
 
-        await voiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
+        await rentedVoiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
         await guildUser.ModifyAsync(properties => properties.Channel = rentedVoiceChannel);
         rentedChannelCollection.Add(new RentedChannel(rentedVoiceChannel, socketUser));
     }
