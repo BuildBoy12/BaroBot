@@ -118,13 +118,11 @@ public class RentGeneratorService
 
             if (permissionOverwrite.Permissions.DeafenMembers == PermValue.Allow ||
                 permissionOverwrite.Permissions.MentionEveryone == PermValue.Allow ||
-                permissionOverwrite.Permissions.MoveMembers == PermValue.Allow ||
                 permissionOverwrite.Permissions.MuteMembers == PermValue.Allow)
             {
                 await updatedVoiceChannel.AddPermissionOverwriteAsync(targetObject, permissions.Modify(
                     deafenMembers: PermValue.Inherit,
                     mentionEveryone: PermValue.Inherit,
-                    moveMembers: PermValue.Inherit,
                     muteMembers: PermValue.Inherit));
             }
         }
