@@ -45,7 +45,7 @@ public class MessageLoggingService
 
         int index = 0;
         foreach (IAttachment attachment in attachments)
-            stringBuilder.Append(++index).Append(". ").Append($"[{attachment.Filename}]").AppendLine($"({attachment.Url})");
+            stringBuilder.Append(++index).Append(". ").Append($"[{attachment.Filename}]").AppendLine($"({attachment.ProxyUrl})");
 
         return stringBuilder.ToString().TrimEnd();
     }
