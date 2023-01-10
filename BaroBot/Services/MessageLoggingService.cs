@@ -7,6 +7,7 @@
 
 namespace BaroBot.Services;
 
+using System.Text;
 using BaroBot.API;
 using BaroBot.Database;
 using BaroBot.Database.Collections;
@@ -35,13 +36,25 @@ public class MessageLoggingService
         discord.MessageUpdated += OnMessageUpdated;
     }
 
+    private static string BuildAttachmentsMessage(IReadOnlyCollection<IAttachment> attachments)
+    {
+        if (attachments.Count == 0)
+            return "None";
+
+        StringBuilder stringBuilder = new StringBuilder().AppendLine();
+        foreach (IAttachment attachment in attachments)
+            stringBuilder.AppendLine(attachment.Url);
+
+        return stringBuilder.ToString().TrimEnd();
+    }
+
     private async Task OnMessageDeleted(Cacheable<IMessage, ulong> message, Cacheable<IMessageChannel, ulong> channel)
     {
         if (channel.Value is not SocketGuildChannel guildChannel)
             return;
 
         IMessage deletedMessage = await message.GetOrDownloadAsync();
-        await SendLogMessage(guildChannel.Guild, "Message Deleted", $"Author: {deletedMessage.Author.Mention}\nMessage: {deletedMessage.Content}\nChannel: {MentionUtils.MentionChannel(deletedMessage.Channel.Id)}", Color.DarkOrange);
+        await SendLogMessage(guildChannel.Guild, "Message Deleted", $"Author: {deletedMessage.Author.Mention}\nMessage: {deletedMessage.Content}\nAttachments: {BuildAttachmentsMessage(deletedMessage.Attachments)}\nChannel: {MentionUtils.MentionChannel(deletedMessage.Channel.Id)}", Color.DarkOrange);
     }
 
     private async Task OnMessageUpdated(Cacheable<IMessage, ulong> before, SocketMessage after, ISocketMessageChannel channel)
