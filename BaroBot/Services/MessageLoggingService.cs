@@ -42,8 +42,10 @@ public class MessageLoggingService
             return "None";
 
         StringBuilder stringBuilder = new StringBuilder().AppendLine();
+
+        int index = 0;
         foreach (IAttachment attachment in attachments)
-            stringBuilder.AppendLine(attachment.Url);
+            stringBuilder.Append(++index).Append(". ").Append($"[{attachment.Filename}]").AppendLine($"({attachment.Url})");
 
         return stringBuilder.ToString().TrimEnd();
     }
