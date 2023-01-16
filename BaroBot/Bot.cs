@@ -32,7 +32,7 @@ bool ConfigureServices(ServiceCollection serviceCollection)
     {
         LogLevel = LogSeverity.Verbose,
         MessageCacheSize = 1000,
-        GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.GuildMembers,
+        GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.GuildMembers | GatewayIntents.MessageContent,
     });
 
     try
