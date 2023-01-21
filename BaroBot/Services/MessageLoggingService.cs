@@ -67,7 +67,7 @@ public class MessageLoggingService
         IMessage beforeMessage = await before.GetOrDownloadAsync();
         if (beforeMessage.Content != after.Content)
         {
-            var formattedDiffs = diffPatch.FormatDiffs(beforeMessage.Content, after.Content);
+            var formattedDiffs = diffPatch.FormatDiffs(beforeMessage.Content.Strip(), after.Content.Strip());
             await SendLogMessage(guildChannel.Guild, "Message Edited", $"Author: {beforeMessage.Author.Mention}\nOriginal: {formattedDiffs.Previous}\nEdited: {formattedDiffs.Current}\nChannel: {MentionUtils.MentionChannel(channel.Id)}\n[Go To Message]({beforeMessage.GetJumpUrl()})", Color.Orange);
         }
     }
