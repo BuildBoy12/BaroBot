@@ -232,8 +232,7 @@ public class diff_match_patch
 
     // The number of bits in an int.
     private short Match_MaxBits = 32;
-
-
+    
     //  DIFF FUNCTIONS
 
     public (string Previous, string Current) FormatDiffs(string previous, string current)
@@ -242,23 +241,32 @@ public class diff_match_patch
         StringBuilder currentBuilder = new();
         List<Diff> diffs = diff_main(previous, current);
 
-        const string diffHighlightStart = "__**";
-        const string diffHighlightEnd = "**__";
+        const string additionHighlightStart = "__**";
+        const string additionHighlightEnd = "**__";
+        const string deletionHighlightStart = "~~**";
+        const string deletionHighlightEnd = "**~~";
+
         foreach (var diff in diffs)
         {
             switch (diff.Operation)
             {
                 case Operation.Delete:
-                    previousBuilder.Append(diffHighlightStart).Append(diff.Text).Append(diffHighlightEnd);
+                    previousBuilder.Append(deletionHighlightStart).Append(diff.Text).Append(deletionHighlightEnd);
                     break;
                 case Operation.Insert:
-                    currentBuilder.Append(diffHighlightStart).Append(diff.Text).Append(diffHighlightEnd);
+                    currentBuilder.Append(additionHighlightStart).Append(diff.Text).Append(additionHighlightEnd);
                     break;
                 case Operation.Equal:
                     previousBuilder.Append(diff.Text);
                     currentBuilder.Append(diff.Text);
                     break;
             }
+        }
+
+        string previousString = previousBuilder.ToString();
+        string currentString = currentBuilder.ToString();
+        foreach (char previousCharacter in previousString)
+        {
         }
 
         return (previousBuilder.ToString(), currentBuilder.ToString());
