@@ -30,7 +30,7 @@ public partial class CategoryCommand
         SocketCategoryChannel socketCategory,
         [Summary("connection-string", "The IP or domain to set for the category.")]
         string connectionString,
-        [Summary("resolve-domain", "If saved as a domain, whether it should be resolved when it is queried.")]
+        [Summary("resolve-on-query", "If saved as a domain, whether it should be resolved when it is queried.")]
         bool resolveOnQuery = false)
     {
         Category? category = categoryCollection.Get(socketCategory, Context.Guild);
