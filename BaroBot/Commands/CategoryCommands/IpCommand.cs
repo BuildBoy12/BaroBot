@@ -16,7 +16,7 @@ using Discord.WebSocket;
 
 public partial class CategoryCommand
 {
-    private static Regex domainRegex = MyRegex();
+    private static readonly Regex DomainRegex = CompiledDomainRegex();
 
     /// <summary>
     /// Removes a category that matches the supplied name.
@@ -44,7 +44,7 @@ public partial class CategoryCommand
         try
         {
             IPAddress[] addresses = await Dns.GetHostAddressesAsync(connectionString);
-            ip = new Category.Ip(domainRegex.IsMatch(connectionString) ? connectionString : addresses[0].ToString(), resolveOnQuery);
+            ip = new Category.Ip(DomainRegex.IsMatch(connectionString) ? connectionString : addresses[0].ToString(), resolveOnQuery);
         }
         catch (SocketException)
         {
@@ -58,5 +58,5 @@ public partial class CategoryCommand
     }
 
     [GeneratedRegex("^((?!-)[A-Za-z0-9-]{1,63}(?<!-)\\.)+[A-Za-z]{2,6}$", RegexOptions.Compiled)]
-    private static partial Regex MyRegex();
+    private static partial Regex CompiledDomainRegex();
 }
