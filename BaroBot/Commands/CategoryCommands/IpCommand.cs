@@ -23,7 +23,7 @@ public partial class CategoryCommand
     /// <param name="isDomain">Whether the connection string is a domain.</param>
     /// <param name="resolveDomain">If saved as a domain, whether it should be resolved when it is queried.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    [SlashCommand("remove", "Sets the ip for the category")]
+    [SlashCommand("ip", "Sets the ip for the category")]
     public async Task Ip(
         SocketCategoryChannel socketCategory,
         [Summary("connection-string", "The IP or domain to set for the category.")]
@@ -53,6 +53,7 @@ public partial class CategoryCommand
         }
 
         category.ServerIp = ip;
+        categoryCollection.Upsert(category);
         await RespondAsync($"Set {ip} as the connection to this categories server.", ephemeral: true);
     }
 }
