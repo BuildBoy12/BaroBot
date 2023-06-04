@@ -130,30 +130,23 @@ public class Category : IDatabaseEntity
         /// <summary>
         /// Initializes a new instance of the <see cref="Ip"/> class.
         /// </summary>
-        /// <param name="address"><inheritdoc cref="Address"/></param>
-        /// <param name="domain"><inheritdoc cref="Domain"/></param>
-        /// <param name="resolveDomainOnQuery"><inheritdoc cref="ResolveDomainOnQuery"/></param>
-        public Ip(string address, string? domain, bool resolveDomainOnQuery)
+        /// <param name="connectionString"><inheritdoc cref="ConnectionString"/></param>
+        /// <param name="resolveOnQuery"><inheritdoc cref="ResolveOnQuery"/></param>
+        public Ip(string connectionString, bool resolveOnQuery)
         {
-            Address = address;
-            Domain = domain;
-            ResolveDomainOnQuery = resolveDomainOnQuery;
+            ConnectionString = connectionString;
+            ResolveOnQuery = resolveOnQuery;
         }
 
         /// <summary>
-        /// Gets or sets the address.
+        /// Gets or sets the address to connect to.
         /// </summary>
-        public string? Address { get; set; }
+        public string? ConnectionString { get; set; }
 
         /// <summary>
-        /// Gets or sets the domain name.
+        /// Gets or sets a value indicating whether the connection string should be resolved when queried with <see cref="RetrieveConnectionStringAsync"/>.
         /// </summary>
-        public string? Domain { get; set; }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether the ip address should be presented when a domain is present.
-        /// </summary>
-        public bool ResolveDomainOnQuery { get; set; }
+        public bool ResolveOnQuery { get; set; }
 
         /// <summary>
         /// Returns a connection string using the properties of the ip.
@@ -161,15 +154,15 @@ public class Category : IDatabaseEntity
         /// <returns>A <see cref="Task{TResult}"/> representing the result of the asynchronous operation.</returns>
         public async Task<string?> RetrieveConnectionStringAsync()
         {
-            if (string.IsNullOrEmpty(Domain))
-                return Address;
+            if (ConnectionString is null)
+                return null;
 
-            if (!ResolveDomainOnQuery)
-                return Domain;
+            if (!ResolveOnQuery)
+                return ConnectionString;
 
             try
             {
-                IPAddress[] addresses = await Dns.GetHostAddressesAsync(Domain);
+                IPAddress[] addresses = await Dns.GetHostAddressesAsync(ConnectionString);
                 return addresses[0].ToString();
             }
             catch (SocketException)
@@ -177,8 +170,5 @@ public class Category : IDatabaseEntity
                 return null;
             }
         }
-
-        /// <inheritdoc />
-        public override string? ToString() => string.IsNullOrEmpty(Domain) ? Address : $"{Domain} ({Address})";
     }
 }

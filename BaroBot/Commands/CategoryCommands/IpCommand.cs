@@ -23,7 +23,7 @@ public partial class CategoryCommand
     /// </summary>
     /// <param name="socketCategory">The category to assign the ip to..</param>
     /// <param name="connectionString">The IP or domain to set for the category.</param>
-    /// <param name="resolveDomain">If saved as a domain, whether it should be resolved when it is queried.</param>
+    /// <param name="resolveOnQuery">Whether it should be resolved when it is queried.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [SlashCommand("ip", "Sets the ip for the category")]
     public async Task Ip(
@@ -31,7 +31,7 @@ public partial class CategoryCommand
         [Summary("connection-string", "The IP or domain to set for the category.")]
         string connectionString,
         [Summary("resolve-domain", "If saved as a domain, whether it should be resolved when it is queried.")]
-        bool resolveDomain = false)
+        bool resolveOnQuery = false)
     {
         Category? category = categoryCollection.Get(socketCategory, Context.Guild);
         if (category == null)
@@ -44,7 +44,7 @@ public partial class CategoryCommand
         try
         {
             IPAddress[] addresses = await Dns.GetHostAddressesAsync(connectionString);
-            ip = new Category.Ip(addresses[0].ToString(), domainRegex.IsMatch(connectionString) ? connectionString : null, resolveDomain);
+            ip = new Category.Ip(domainRegex.IsMatch(connectionString) ? connectionString : addresses[0].ToString(), resolveOnQuery);
         }
         catch (SocketException)
         {
