@@ -54,7 +54,7 @@ public partial class CategoryCommand
 
         category.ServerIp = ip;
         categoryCollection.Upsert(category);
-        await RespondAsync($"Set {ip} as the connection to this categories server.", ephemeral: true);
+        await RespondAsync($"Set {connectionString} as the connection to this categories server.", ephemeral: true);
     }
 
     [GeneratedRegex("^((?!-)[A-Za-z0-9-]{1,63}(?<!-)\\.)+[A-Za-z]{2,6}$", RegexOptions.Compiled)]
