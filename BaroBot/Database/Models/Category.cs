@@ -7,6 +7,8 @@
 
 namespace BaroBot.Database.Models;
 
+using System.Net;
+using System.Net.Sockets;
 using BaroBot.API;
 using BaroBot.Database.API;
 using Discord;
@@ -78,6 +80,11 @@ public class Category : IDatabaseEntity
     public ulong RoleId { get; set; }
 
     /// <summary>
+    /// Gets or sets the ip associated with the category.
+    /// </summary>
+    public Ip? ServerIp { get; set; }
+
+    /// <summary>
     /// Deletes the category.
     /// </summary>
     /// <param name="client">An instance of the current <see cref="DiscordSocketClient"/>.</param>
@@ -106,5 +113,72 @@ public class Category : IDatabaseEntity
         await category.DeleteAsync();
         await role.DeleteAsync();
         return true;
+    }
+
+    /// <summary>
+    /// Represents an IP to be directly associated with a category.
+    /// </summary>
+    public class Ip
+    {
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Ip"/> class.
+        /// </summary>
+        public Ip()
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Ip"/> class.
+        /// </summary>
+        /// <param name="address"><inheritdoc cref="Address"/></param>
+        /// <param name="domain"><inheritdoc cref="Domain"/></param>
+        /// <param name="resolveDomainOnQuery"><inheritdoc cref="ResolveDomainOnQuery"/></param>
+        public Ip(string address, string? domain, bool resolveDomainOnQuery)
+        {
+            Address = address;
+            Domain = domain;
+            ResolveDomainOnQuery = resolveDomainOnQuery;
+        }
+
+        /// <summary>
+        /// Gets or sets the address.
+        /// </summary>
+        public string? Address { get; set; }
+
+        /// <summary>
+        /// Gets or sets the domain name.
+        /// </summary>
+        public string? Domain { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the ip address should be presented when a domain is present.
+        /// </summary>
+        public bool ResolveDomainOnQuery { get; set; }
+
+        /// <summary>
+        /// Returns a connection string using the properties of the ip.
+        /// </summary>
+        /// <returns>A <see cref="Task{TResult}"/> representing the result of the asynchronous operation.</returns>
+        public async Task<string?> RetrieveConnectionStringAsync()
+        {
+            if (string.IsNullOrEmpty(Domain))
+                return Address;
+
+            if (!ResolveDomainOnQuery)
+                return Domain;
+
+            try
+            {
+                IPAddress[] addresses = await Dns.GetHostAddressesAsync(Domain);
+                return addresses[0].ToString();
+            }
+            catch (SocketException)
+            {
+                return null;
+            }
+        }
+
+        /// <inheritdoc />
+        public override string? ToString() => string.IsNullOrEmpty(Domain) ? Address : $"{Domain} ({Address})";
     }
 }
