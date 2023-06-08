@@ -32,7 +32,7 @@ public partial class RoleCommand : InteractionModuleBase<SocketInteractionContex
         categoryCollection = database.GetCollection<CategoryCollection>();
     }
 
-    private Embed? AvailableRoles(SocketUser? user = null)
+    private Embed? AvailableRoles(SocketUser user)
     {
         IEnumerable<Category> categories = categoryCollection.Get(Context.Guild);
         if (!categories.Any())

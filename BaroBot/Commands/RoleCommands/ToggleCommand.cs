@@ -22,10 +22,16 @@ public partial class RoleCommand
     [SlashCommand("toggle", "Adds or removes a role")]
     public async Task Toggle([Summary("role", "The role to add or remove")] IRole role)
     {
+        if (Context.Guild is null)
+        {
+            await RespondAsync("This command must be ran in a server.");
+            return;
+        }
+
         Category? category = categoryCollection.Get(role.Name, Context.Guild);
         if (category == null)
         {
-            Embed? availableRoles = AvailableRoles();
+            Embed? availableRoles = AvailableRoles(Context.User);
             if (availableRoles == null)
             {
                 await RespondAsync("There are no toggleable roles available in this server.");
