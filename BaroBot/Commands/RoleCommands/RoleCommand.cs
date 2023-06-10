@@ -39,12 +39,10 @@ public partial class RoleCommand : InteractionModuleBase<SocketInteractionContex
             return null;
 
         IOrderedEnumerable<Category> sortedCategories = categories.OrderBy(category => category.Name, StringComparer.OrdinalIgnoreCase);
+
         IEnumerable<string> availableRoles = user is SocketGuildUser guildUser
             ? sortedCategories.Select(category => (guildUser.Roles.Any(role => role.Id == category.RoleId) ? '✅' : '❌') + " | " + category.Name)
             : sortedCategories.Select(category => category.Name);
-
-        if (!availableRoles.Any())
-            return null;
 
         return new EmbedBuilder()
             .WithTitle("Available Roles")

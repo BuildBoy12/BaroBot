@@ -48,6 +48,7 @@ public partial class CategoryCommand
         if (role is not null)
             await role.DeleteAsync();
 
+        categoryCollection.Delete(category.Id);
         await RespondAsync($"Category {category.Name} has been archived.");
     }
 
