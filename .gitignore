@@ -369,3 +369,7 @@ NuGet.config
 
 # DocFX site
 _site/
+
+# Project generated files
+*.json
+*.db
