@@ -33,7 +33,7 @@ public class StartupService
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     public async Task StartAsync()
     {
-        string? token = Environment.GetEnvironmentVariable("DISCORD_TOKEN");
+        string? token = Environment.GetEnvironmentVariable("BAROBOT_DISCORD_TOKEN");
         if (string.IsNullOrEmpty(token))
         {
             Log.Error("Please provide your Discord token using the env variable BAROBOT_DISCORD_TOKEN");
