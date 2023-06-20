@@ -40,7 +40,7 @@ public class StartupService
         string token = config.DiscordToken;
         if (string.IsNullOrEmpty(token))
         {
-            Log.Error("Please provide your Discord token in config.yml.");
+            Log.Error("Please provide your Discord token in config.json.");
             return;
         }
 
