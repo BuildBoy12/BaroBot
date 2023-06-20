@@ -36,7 +36,7 @@ public class StartupService
         string? token = Environment.GetEnvironmentVariable("DISCORD_TOKEN");
         if (string.IsNullOrEmpty(token))
         {
-            Log.Error("Please provide your Discord token using the env variable DISCORD_TOKEN");
+            Log.Error("Please provide your Discord token using the env variable BAROBOT_DISCORD_TOKEN");
             return;
         }
 

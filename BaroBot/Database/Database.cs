@@ -10,33 +10,28 @@ namespace BaroBot.Database;
 using BaroBot.API;
 using BaroBot.Database.API;
 using PetaPoco;
-using PetaPoco.Providers;
 
 /// <summary>
 /// Represents the database for persistence.
 /// </summary>
 public class Database
 {
-    private readonly IDatabase database = null!;
+    private readonly PetaPoco.Database database = null!;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
     /// </summary>
     public Database()
     {
-        string? databasePassword = Environment.GetEnvironmentVariable("DATABASE_PASSWORD");
-        if (string.IsNullOrEmpty(databasePassword))
+        if (!ValidateEnvironmentVariables(out string? databaseName, out string? databasePassword, out string? databaseUser))
         {
-            Log.Error("Environment variable DATABASE_PASSWORD is null");
+            Log.Error("One or more required environment variables were not found. The database will not be opened.");
             return;
         }
 
-        string cs = $"Server=localhost;Port=3306;Database=barobot;Uid=root;Pwd={databasePassword}";
-        Log.Debug($"Connecting with string '{cs}'");
-        database = DatabaseConfiguration.Build()
-            .UsingConnectionString(cs)
-            .UsingProvider<MySqlDatabaseProvider>()
-            .Create();
+        string connectionString = $"Server=127.0.0.1;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
+        Log.Debug($"Connecting with string '{connectionString}'");
+        database = new PetaPoco.Database(connectionString, "MySqlConnector");
 
         Log.Info("Database opened");
     }
@@ -93,5 +88,32 @@ public class Database
             Update(entity);
         else
             Insert(entity);
+    }
+
+    private static bool ValidateEnvironmentVariables(out string? databaseName, out string? databasePassword, out string? databaseUser)
+    {
+        bool validated = true;
+        databaseName = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_NAME");
+        databasePassword = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_PASSWORD");
+        databaseUser = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_USER");
+        if (string.IsNullOrEmpty(databaseName))
+        {
+            Log.Error("Environment variable BAROBOT_DATABASE_NAME is null");
+            validated = false;
+        }
+
+        if (string.IsNullOrEmpty(databasePassword))
+        {
+            Log.Error("Environment variable BAROBOT_DATABASE_PASSWORD is null");
+            validated = false;
+        }
+
+        if (string.IsNullOrEmpty(databaseUser))
+        {
+            Log.Error("Environment variable BAROBOT_DATABASE_USER is null");
+            validated = false;
+        }
+
+        return validated;
     }
 }
