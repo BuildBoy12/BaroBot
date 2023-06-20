@@ -8,7 +8,6 @@
 namespace BaroBot.Commands;
 
 using BaroBot.Database;
-using BaroBot.Database.Collections;
 using BaroBot.Database.Models;
 using Discord.Interactions;
 using Discord.Rest;
@@ -18,7 +17,7 @@ using Discord.Rest;
 /// </summary>
 public class RentGeneratorCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly RentGeneratorCollection rentGeneratorCollection;
+    private readonly Database database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RentGeneratorCommand"/> class.
@@ -26,7 +25,7 @@ public class RentGeneratorCommand : InteractionModuleBase<SocketInteractionConte
     /// <param name="database">An instance of the <see cref="Database"/> class.</param>
     public RentGeneratorCommand(Database database)
     {
-        rentGeneratorCollection = database.GetCollection<RentGeneratorCollection>();
+        this.database = database;
     }
 
     /// <summary>
@@ -39,7 +38,7 @@ public class RentGeneratorCommand : InteractionModuleBase<SocketInteractionConte
     public async Task Execute([Summary("name", "The name of the rent generator")] string name)
     {
         RestVoiceChannel restVoiceChannel = await Context.Guild.CreateVoiceChannelAsync(name);
-        rentGeneratorCollection.Add(new RentGenerator(restVoiceChannel));
+        database.Insert(new RentGenerator(restVoiceChannel));
         await RespondAsync($"Created a rent generator with the name '{name}'");
     }
 }

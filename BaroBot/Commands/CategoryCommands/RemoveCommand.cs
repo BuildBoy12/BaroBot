@@ -23,7 +23,7 @@ public partial class CategoryCommand
         [Summary("category", "The category to remove")]
         SocketCategoryChannel socketCategory)
     {
-        Category? category = categoryCollection.Get(socketCategory, Context.Guild);
+        Category? category = GetCategory(socketCategory, Context.Guild);
         if (category == null)
         {
             await RespondAsync("That category is not registered!");
@@ -36,7 +36,7 @@ public partial class CategoryCommand
             return;
         }
 
-        categoryCollection.Delete(category.Id);
+        database.Delete(category);
         await RespondAsync($"Category '{category.Name}' removed!");
     }
 
@@ -50,7 +50,7 @@ public partial class CategoryCommand
         [Summary("category", "The category to remove")]
         string socketCategory)
     {
-        Category? category = categoryCollection.Get(socketCategory, Context.Guild);
+        Category? category = GetCategory(socketCategory, Context.Guild);
         if (category == null)
         {
             await RespondAsync("That category is not registered!");
@@ -63,7 +63,7 @@ public partial class CategoryCommand
             return;
         }
 
-        categoryCollection.Delete(category.Id);
+        database.Delete(category);
         await RespondAsync($"Category '{category.Name}' removed!");
     }
 }

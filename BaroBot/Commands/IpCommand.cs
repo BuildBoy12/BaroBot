@@ -8,7 +8,6 @@
 namespace BaroBot.Commands;
 
 using BaroBot.Database;
-using BaroBot.Database.Collections;
 using BaroBot.Database.Models;
 using Discord.Interactions;
 using Discord.WebSocket;
@@ -18,7 +17,7 @@ using Discord.WebSocket;
 /// </summary>
 public class IpCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly CategoryCollection categoryCollection;
+    private readonly Database database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IpCommand"/> class.
@@ -26,7 +25,7 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
     /// <param name="database">An instance of the <see cref="Database"/> class.</param>
     public IpCommand(Database database)
     {
-        categoryCollection = database.GetCollection<CategoryCollection>();
+        this.database = database;
     }
 
     /// <summary>
@@ -49,7 +48,7 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
             return;
         }
 
-        Category? category = categoryCollection.Get(categoryChannel, Context.Guild);
+        Category? category = database.FetchOne<Category>(category => category.CategoryId == categoryChannel.Id && category.GuildId == Context.Guild.Id);
         if (category is null)
         {
             await RespondAsync("Unable to locate the target category.");

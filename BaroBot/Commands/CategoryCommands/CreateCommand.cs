@@ -30,7 +30,7 @@ public partial class CategoryCommand
         [Summary("voice-channel", "The name of the voice channel")]
         string voiceChannel = "Main Chat")
     {
-        if (categoryCollection.Get(name, Context.Guild) != null)
+        if (GetCategory(name, Context.Guild) != null)
         {
             await RespondAsync("A category with that name already exists!");
             return;
@@ -58,7 +58,7 @@ public partial class CategoryCommand
             };
         });
 
-        categoryCollection.Add(new Category(restCategory, restRole));
+        database.Insert(new Category(restCategory, restRole));
         await RespondAsync($"Category '{name}' created!");
     }
 }

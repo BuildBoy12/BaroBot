@@ -8,7 +8,6 @@
 namespace BaroBot.Commands.RoleCommands;
 
 using BaroBot.Database;
-using BaroBot.Database.Collections;
 using BaroBot.Database.Models;
 using Discord;
 using Discord.Interactions;
@@ -21,7 +20,7 @@ using Discord.WebSocket;
 [Group("role", "Commands related to managing self-roles")]
 public partial class RoleCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly CategoryCollection categoryCollection;
+    private readonly Database database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RoleCommand"/> class.
@@ -29,12 +28,12 @@ public partial class RoleCommand : InteractionModuleBase<SocketInteractionContex
     /// <param name="database">An instance of the <see cref="Database"/> class.</param>
     public RoleCommand(Database database)
     {
-        categoryCollection = database.GetCollection<CategoryCollection>();
+        this.database = database;
     }
 
     private Embed? AvailableRoles(SocketUser user)
     {
-        IEnumerable<Category> categories = categoryCollection.Get(Context.Guild);
+        IEnumerable<Category> categories = database.Fetch<Category>(category => category.GuildId == Context.Guild.Id);
         if (!categories.Any())
             return null;
 

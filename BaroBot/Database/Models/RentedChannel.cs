@@ -10,11 +10,12 @@ namespace BaroBot.Database.Models;
 using BaroBot.Database.API;
 using Discord;
 using Discord.WebSocket;
+using PetaPoco;
 
 /// <summary>
 /// Represents a temporary voice channel.
 /// </summary>
-[Serializable]
+[TableName("RentedChannels")]
 public class RentedChannel : IDatabaseEntity
 {
     /// <summary>
@@ -36,9 +37,7 @@ public class RentedChannel : IDatabaseEntity
         OwnerId = socketUser.Id;
     }
 
-    /// <summary>
-    /// Gets or sets the id of the rented channel.
-    /// </summary>
+    /// <inheritdoc />
     public int Id { get; set; }
 
     /// <summary>

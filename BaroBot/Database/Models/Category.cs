@@ -14,11 +14,12 @@ using BaroBot.Database.API;
 using Discord;
 using Discord.Rest;
 using Discord.WebSocket;
+using PetaPoco;
 
 /// <summary>
 /// Represents a generated category.
 /// </summary>
-[Serializable]
+[TableName("Categories")]
 public class Category : IDatabaseEntity
 {
     /// <summary>
@@ -54,9 +55,7 @@ public class Category : IDatabaseEntity
         RoleId = role.Id;
     }
 
-    /// <summary>
-    /// Gets or sets the id of the category.
-    /// </summary>
+    /// <inheritdoc />
     public int Id { get; set; }
 
     /// <summary>

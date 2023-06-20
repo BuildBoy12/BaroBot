@@ -8,7 +8,8 @@
 namespace BaroBot.Commands.CategoryCommands;
 
 using BaroBot.Database;
-using BaroBot.Database.Collections;
+using BaroBot.Database.Models;
+using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
 
@@ -19,8 +20,7 @@ using Discord.WebSocket;
 [Group("category", "Commands related to managing categories")]
 public partial class CategoryCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly CategoryCollection categoryCollection;
-    private readonly GuildConfigurationCollection configCollection;
+    private readonly Database database;
     private readonly DiscordSocketClient client;
 
     /// <summary>
@@ -30,8 +30,25 @@ public partial class CategoryCommand : InteractionModuleBase<SocketInteractionCo
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     public CategoryCommand(Database database, DiscordSocketClient client)
     {
-        categoryCollection = database.GetCollection<CategoryCollection>();
-        configCollection = database.GetCollection<GuildConfigurationCollection>();
+        this.database = database;
         this.client = client;
+    }
+
+    private Category? GetCategory(SocketCategoryChannel categoryChannel, SocketGuild guild)
+    {
+        return database.FetchOne<Category>(category =>
+            category.CategoryId == categoryChannel.Id && category.GuildId == guild.Id);
+    }
+
+    private Category? GetCategory(string categoryName, SocketGuild guild)
+    {
+        return database.FetchOne<Category>(category =>
+            string.Equals(category.Name, categoryName, StringComparison.OrdinalIgnoreCase) && category.GuildId == guild.Id);
+    }
+
+    private Category? GetCategory(IRole role, SocketGuild guild)
+    {
+        return database.FetchOne<Category>(category =>
+            category.RoleId == role.Id && category.GuildId == guild.Id);
     }
 }

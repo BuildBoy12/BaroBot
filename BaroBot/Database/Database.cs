@@ -7,19 +7,18 @@
 
 namespace BaroBot.Database;
 
-using System.Reflection;
 using BaroBot.API;
 using BaroBot.Configuration;
 using BaroBot.Database.API;
-using LiteDB;
+using PetaPoco;
+using PetaPoco.Providers;
 
 /// <summary>
 /// Represents the database for persistence.
 /// </summary>
 public class Database
 {
-    private readonly Dictionary<Type, object> collections = new();
-    private readonly LiteDatabase database;
+    private readonly IDatabase database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
@@ -27,32 +26,49 @@ public class Database
     /// <param name="config">An instance of the <see cref="BotConfig"/> class.</param>
     public Database(BotConfig config)
     {
-        database = new LiteDatabase(config.DatabaseFile);
-        database.Checkpoint();
-
-        RegisterCollections();
+        string cs = $"server=localhost;userid=dbuser;password={config.DatabasePassword};database=barobot";
+        database = DatabaseConfiguration.Build()
+            .UsingConnectionString(cs)
+            .UsingProvider<MySqlDatabaseProvider>()
+            .Create();
 
         Log.Info("Database opened");
     }
 
-    /// <summary>
-    /// Gets the collection of the specified type.
-    /// </summary>
-    /// <typeparam name="T">The <see cref="Type"/> of the collection.</typeparam>
-    /// <returns>The stored collection, or null if it is not registered.</returns>
-    public T GetCollection<T>()
-        where T : IDatabaseCollection =>
-        (T)collections[typeof(T)];
+    /// <inheritdoc cref="IDatabase.Delete(object)"/>
+    public int Delete<T>(T entity)
+        where T : IDatabaseEntity
+        => database.Delete(entity);
 
-    private void RegisterCollections()
+    /// <inheritdoc cref="IDatabase.Fetch{T}()"/>
+    public List<T> Fetch<T>()
+        where T : IDatabaseEntity
+        => database.Fetch<T>();
+
+    public IEnumerable<T> Fetch<T>(Func<T, bool> func)
+        where T : IDatabaseEntity
+        => database.Fetch<T>().Where(func);
+
+    public T? FetchOne<T>(Func<T, bool> func)
+        where T : IDatabaseEntity
+        => database.Fetch<T>().FirstOrDefault(func);
+
+    /// <inheritdoc cref="IDatabase.Insert(object)"/>
+    public void Insert<T>(T entity)
+        where T : IDatabaseEntity
+        => database.Insert(entity);
+
+    /// <inheritdoc cref="IDatabase.Update(object)"/>
+    public void Update<T>(T entity)
+        where T : IDatabaseEntity =>
+        database.Update(entity);
+
+    public void Upsert<T>(T entity)
+        where T : IDatabaseEntity
     {
-        foreach (Type type in Assembly.GetExecutingAssembly().GetTypes())
-        {
-            if (!type.IsAbstract && !type.ContainsGenericParameters &&
-                typeof(IDatabaseCollection).IsAssignableFrom(type))
-            {
-                collections.Add(type, Activator.CreateInstance(type, database)!);
-            }
-        }
+        if (database.Single<T>(entity.Id) is not null)
+            Update(entity);
+        else
+            Insert(entity);
     }
 }

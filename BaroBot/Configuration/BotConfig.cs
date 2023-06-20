@@ -21,4 +21,9 @@ public class BotConfig
     /// Gets or sets the path to the local database file.
     /// </summary>
     public string DatabaseFile { get; set; } = "BaroBot.db";
+
+    /// <summary>
+    /// Gets or sets the password for the mysql database.
+    /// </summary>
+    public string DatabasePassword { get; set; } = "supersecretpassword";
 }

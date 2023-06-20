@@ -27,21 +27,21 @@ public partial class CategoryCommand
         [Summary("role", "The role to correlate with the category")]
         IRole role)
     {
-        Category? category = categoryCollection.Get(socketCategory, Context.Guild);
+        Category? category = GetCategory(socketCategory, Context.Guild);
         if (category != null)
         {
             await RespondAsync("That category is already registered!");
             return;
         }
 
-        category = categoryCollection.Get(role, Context.Guild);
+        category = GetCategory(role, Context.Guild);
         if (category != null)
         {
             await RespondAsync("That role is already registered!");
             return;
         }
 
-        categoryCollection.Add(new Category(socketCategory, role));
+        database.Insert(new Category(socketCategory, role));
         await RespondAsync($"Category '{socketCategory.Name}' imported!");
     }
 }

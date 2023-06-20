@@ -9,11 +9,12 @@ namespace BaroBot.Database.Models;
 
 using BaroBot.Database.API;
 using Discord.WebSocket;
+using PetaPoco;
 
 /// <summary>
 /// Represents a guilds configuration.
 /// </summary>
-[Serializable]
+[TableName("ServerConfigs")]
 public class GuildConfig : IDatabaseEntity
 {
     /// <summary>

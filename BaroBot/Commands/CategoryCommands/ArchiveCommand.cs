@@ -22,14 +22,20 @@ public partial class CategoryCommand
     [SlashCommand("archive", "Archives the specified category")]
     public async Task Archive(SocketCategoryChannel socketCategory)
     {
-        Category? category = categoryCollection.Get(socketCategory, Context.Guild);
+        Category? category = GetCategory(socketCategory, Context.Guild);
         if (category == null)
         {
             await RespondAsync("That category is not registered!");
             return;
         }
 
-        GuildConfig guildConfig = configCollection.GetOrCreate(Context.Guild);
+        GuildConfig? guildConfig = database.FetchOne<GuildConfig>(config => config.GuildId == Context.Guild.Id);
+        if (guildConfig is null)
+        {
+            guildConfig = new GuildConfig(Context.Guild);
+            database.Insert(guildConfig);
+        }
+
         if (guildConfig.ArchiveCategoryId == 0 ||
             Context.Guild.GetCategoryChannel(guildConfig.ArchiveCategoryId) is not SocketCategoryChannel archiveCategory)
         {
@@ -48,7 +54,7 @@ public partial class CategoryCommand
         if (role is not null)
             await role.DeleteAsync();
 
-        categoryCollection.Delete(category.Id);
+        database.Delete(category);
         await RespondAsync($"Category {category.Name} has been archived.");
     }
 

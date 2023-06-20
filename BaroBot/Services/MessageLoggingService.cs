@@ -10,7 +10,6 @@ namespace BaroBot.Services;
 using System.Text;
 using BaroBot.API;
 using BaroBot.Database;
-using BaroBot.Database.Collections;
 using BaroBot.Database.Models;
 using Discord;
 using Discord.WebSocket;
@@ -21,8 +20,8 @@ using Discord.WebSocket;
 public class MessageLoggingService
 {
     private readonly Dictionary<ulong, ITextChannel> channelCache = new();
-    private readonly GuildConfigurationCollection configCollection;
     private readonly diff_match_patch diffPatch = new();
+    private readonly Database database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageLoggingService"/> class.
@@ -31,7 +30,7 @@ public class MessageLoggingService
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     public MessageLoggingService(Database database, DiscordSocketClient discord)
     {
-        configCollection = database.GetCollection<GuildConfigurationCollection>();
+        this.database = database;
         discord.MessageDeleted += OnMessageDeleted;
         discord.MessageUpdated += OnMessageUpdated;
     }
@@ -131,7 +130,13 @@ public class MessageLoggingService
 
     private ITextChannel? GetChannel(SocketGuild guild)
     {
-        GuildConfig config = configCollection.GetOrCreate(guild);
+        GuildConfig? config = database.FetchOne<GuildConfig>(config => config.GuildId == guild.Id);
+        if (config is null)
+        {
+            config = new GuildConfig(guild);
+            database.Insert(config);
+        }
+
         if (config.LogChannelId == 0)
             return null;
 

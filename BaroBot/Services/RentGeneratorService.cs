@@ -9,12 +9,10 @@ namespace BaroBot.Services;
 
 using BaroBot.API;
 using BaroBot.Database;
-using BaroBot.Database.Collections;
 using BaroBot.Database.Models;
 using Discord;
 using Discord.Rest;
 using Discord.WebSocket;
-using LiteDB;
 
 /// <summary>
 /// Manages channel renting.
@@ -32,21 +30,17 @@ public class RentGeneratorService
 
     private readonly Random random = new();
     private readonly DiscordSocketClient client;
-    private readonly GuildConfigurationCollection configCollection;
-    private readonly RentGeneratorCollection rentGeneratorCollection;
-    private readonly RentedChannelCollection rentedChannelCollection;
+    private readonly Database database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RentGeneratorService"/> class.
     /// </summary>
-    /// <param name="database">The instance of <see cref="LiteDatabase"/> containing the Collection.</param>
+    /// <param name="database">The instance of <see cref="Database"/> containing the database instance.</param>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     public RentGeneratorService(Database database, DiscordSocketClient client)
     {
         this.client = client;
-        configCollection = database.GetCollection<GuildConfigurationCollection>();
-        rentGeneratorCollection = database.GetCollection<RentGeneratorCollection>();
-        rentedChannelCollection = database.GetCollection<RentedChannelCollection>();
+        this.database = database;
         client.Ready += OnReady;
         client.UserVoiceStateUpdated += OnUserVoiceStateUpdated;
         client.ChannelDestroyed += OnChannelDestroyed;
@@ -58,18 +52,18 @@ public class RentGeneratorService
     /// </summary>
     private Task OnReady()
     {
-        foreach (RentGenerator rentGenerator in rentGeneratorCollection.FindAll())
+        foreach (RentGenerator rentGenerator in database.Fetch<RentGenerator>())
         {
             SocketGuild? guild = client.GetGuild(rentGenerator.GuildId);
             if (guild?.GetChannel(rentGenerator.ChannelId) == null)
-                rentGeneratorCollection.Delete(rentGenerator.Id);
+                database.Delete(rentGenerator);
         }
 
-        foreach (RentedChannel rentedChannel in rentedChannelCollection.FindAll())
+        foreach (RentedChannel rentedChannel in database.Fetch<RentedChannel>())
         {
             SocketGuild? guild = client.GetGuild(rentedChannel.GuildId);
             if (guild?.GetChannel(rentedChannel.ChannelId) is not SocketVoiceChannel channel || channel.ConnectedUsers.Count == 0)
-                rentedChannelCollection.Delete(rentedChannel.Id);
+                database.Delete(rentedChannel);
         }
 
         return Task.CompletedTask;
@@ -77,23 +71,27 @@ public class RentGeneratorService
 
     private async Task OnUserVoiceStateUpdated(SocketUser user, SocketVoiceState oldState, SocketVoiceState newState)
     {
-        RentedChannel? rentedChannel = rentedChannelCollection.Get(oldState.VoiceChannel);
+        RentedChannel? rentedChannel = database.FetchOne<RentedChannel>(rentedChannel => rentedChannel.ChannelId == oldState.VoiceChannel.Id);
         if (rentedChannel != null && oldState.VoiceChannel.ConnectedUsers.Count == 0)
         {
             await oldState.VoiceChannel.DeleteAsync();
-            rentedChannelCollection.Delete(rentedChannel.Id);
+            database.Delete(rentedChannel);
         }
 
-        RentGenerator? rentGenerator = rentGeneratorCollection.Get(newState.VoiceChannel);
+        RentGenerator? rentGenerator = database.FetchOne<RentGenerator>(rentGenerator => rentGenerator.ChannelId == newState.VoiceChannel.Id);
         if (rentGenerator != null)
             await GenerateChannel(user, newState.VoiceChannel);
     }
 
     private Task OnChannelDestroyed(SocketChannel socketChannel)
     {
-        RentGenerator? rentGenerator = rentGeneratorCollection.Get(socketChannel);
+        RentGenerator? rentGenerator = database.FetchOne<RentGenerator>(rentGenerator => rentGenerator.ChannelId == socketChannel.Id);
         if (rentGenerator != null)
-            rentGeneratorCollection.Delete(rentGenerator.Id);
+            database.Delete(rentGenerator);
+
+        RentedChannel? rentedChannel = database.FetchOne<RentedChannel>(rentedChannel => rentedChannel.ChannelId == socketChannel.Id);
+        if (rentedChannel is not null)
+            database.Delete(rentedChannel);
 
         return Task.CompletedTask;
     }
@@ -103,7 +101,7 @@ public class RentGeneratorService
         if (original is not SocketVoiceChannel || updated is not SocketVoiceChannel updatedVoiceChannel)
             return;
 
-        RentedChannel? rentedChannel = rentedChannelCollection.Get(updatedVoiceChannel);
+        RentedChannel? rentedChannel = database.FetchOne<RentedChannel>(rentedChannel => rentedChannel.ChannelId == updatedVoiceChannel.Id);
         if (rentedChannel == null)
             return;
 
@@ -143,7 +141,13 @@ public class RentGeneratorService
             return;
         }
 
-        GuildConfig guildConfig = configCollection.GetOrCreate(guild);
+        GuildConfig? guildConfig = database.FetchOne<GuildConfig>(config => config.GuildId == guild.Id);
+        if (guildConfig is null)
+        {
+            guildConfig = new GuildConfig(guild);
+            database.Insert(guildConfig);
+        }
+
         string name = guildConfig.RentNames.Count > 0
             ? guildConfig.RentNames[random.Next(guildConfig.RentNames.Count)]
             : "{0}'s Channel";
@@ -159,6 +163,6 @@ public class RentGeneratorService
 
         await rentedVoiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
         await guildUser.ModifyAsync(properties => properties.Channel = rentedVoiceChannel);
-        rentedChannelCollection.Add(new RentedChannel(rentedVoiceChannel, socketUser));
+        database.Insert(new RentedChannel(rentedVoiceChannel, socketUser));
     }
 }

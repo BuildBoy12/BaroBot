@@ -9,11 +9,12 @@ namespace BaroBot.Database.Models;
 
 using BaroBot.Database.API;
 using Discord.Rest;
+using PetaPoco;
 
 /// <summary>
 /// Represents a discord channel used to generate additional voice channels.
 /// </summary>
-[Serializable]
+[TableName("RentGenerators")]
 public class RentGenerator : IDatabaseEntity
 {
     /// <summary>
@@ -33,9 +34,7 @@ public class RentGenerator : IDatabaseEntity
         GuildId = restVoiceChannel.GuildId;
     }
 
-    /// <summary>
-    /// Gets or sets the id of the rent generator.
-    /// </summary>
+    /// <inheritdoc/>
     public int Id { get; set; }
 
     /// <summary>
