@@ -16,3 +16,6 @@ FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "BaroBot.dll"]
+
+ENV DISCORD_TOKEN some_default_value_or_can_be_empty
+ENV DATABASE_PASSWORD some_default_value_or_can_be_empty
