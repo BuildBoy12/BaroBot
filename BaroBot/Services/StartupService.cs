@@ -40,6 +40,16 @@ public class StartupService
             return;
         }
 
+        try
+        {
+            TokenUtils.ValidateToken(TokenType.Bot, token);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"An exception has occured when logging into discord:\n{e}");
+            return;
+        }
+
         discord.Ready += OnReady;
 
         await discord.LoginAsync(TokenType.Bot, token);

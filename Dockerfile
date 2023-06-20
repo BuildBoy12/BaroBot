@@ -3,6 +3,13 @@ WORKDIR /app
 
 FROM mcr.microsoft.com/dotnet/sdk:7.0 AS build
 WORKDIR /src
+
+ARG DISCORD_TOKEN
+ARG DATABASE_PASSWORD
+
+ENV DISCORD_TOKEN ${DISCORD_TOKEN?notset}
+ENV DATABASE_PASSWORD ${DATABASE_PASSWORD?notset}
+
 COPY ["BaroBot/BaroBot.csproj", "BaroBot/"]
 RUN dotnet restore "BaroBot/BaroBot.csproj"
 COPY . .
@@ -16,6 +23,3 @@ FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "BaroBot.dll"]
-
-ENV DISCORD_TOKEN some_default_value_or_can_be_empty
-ENV DATABASE_PASSWORD some_default_value_or_can_be_empty
