@@ -29,7 +29,7 @@ public class Database
             return;
         }
 
-        string connectionString = $"Server=127.0.0.1;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
+        string connectionString = $"Server=127.0.0.1:3306;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
         Log.Debug($"Connecting with string '{connectionString}'");
         database = new PetaPoco.Database(connectionString, "MySqlConnector");
 
