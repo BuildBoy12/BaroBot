@@ -4,11 +4,8 @@ WORKDIR /app
 FROM mcr.microsoft.com/dotnet/sdk:7.0 AS build
 WORKDIR /src
 
-ARG DISCORD_TOKEN
-ARG DATABASE_PASSWORD
-
-ENV DISCORD_TOKEN ${DISCORD_TOKEN?notset}
-ENV DATABASE_PASSWORD ${DATABASE_PASSWORD?notset}
+ENV DISCORD_TOKEN notset
+ENV DATABASE_PASSWORD notset
 
 COPY ["BaroBot/BaroBot.csproj", "BaroBot/"]
 RUN dotnet restore "BaroBot/BaroBot.csproj"
