@@ -25,13 +25,14 @@ public class Database
     public Database()
     {
         string? databasePassword = Environment.GetEnvironmentVariable("DATABASE_PASSWORD");
-        if (databasePassword is null)
+        if (string.IsNullOrEmpty(databasePassword))
         {
             Log.Error("Environment variable DATABASE_PASSWORD is null");
             return;
         }
 
-        string cs = $"server=localhost;port=3306;database=barobot;userid=root;password={databasePassword}";
+        string cs = $"Server=localhost;Port=3306;Database=barobot;Uid=root;Pwd={databasePassword}";
+        Log.Debug($"Connecting with string '{cs}'");
         database = DatabaseConfiguration.Build()
             .UsingConnectionString(cs)
             .UsingProvider<MySqlDatabaseProvider>()
