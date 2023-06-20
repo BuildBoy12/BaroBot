@@ -8,7 +8,6 @@
 namespace BaroBot.Database;
 
 using BaroBot.API;
-using BaroBot.Configuration;
 using BaroBot.Database.API;
 using PetaPoco;
 using PetaPoco.Providers;
@@ -18,15 +17,21 @@ using PetaPoco.Providers;
 /// </summary>
 public class Database
 {
-    private readonly IDatabase database;
+    private readonly IDatabase database = null!;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
     /// </summary>
-    /// <param name="config">An instance of the <see cref="BotConfig"/> class.</param>
-    public Database(BotConfig config)
+    public Database()
     {
-        string cs = $"server=localhost;userid=dbuser;password={config.DatabasePassword};database=barobot";
+        string? databasePassword = Environment.GetEnvironmentVariable("DATABASE_PASSWORD");
+        if (databasePassword is null)
+        {
+            Log.Error("Environment variable DATABASE_PASSWORD is null");
+            return;
+        }
+
+        string cs = $"server=localhost;userid=dbuser;password={databasePassword};database=barobot";
         database = DatabaseConfiguration.Build()
             .UsingConnectionString(cs)
             .UsingProvider<MySqlDatabaseProvider>()

@@ -6,7 +6,6 @@
 // -----------------------------------------------------------------------
 
 using BaroBot.API;
-using BaroBot.Configuration;
 using BaroBot.Database;
 using BaroBot.Services;
 using Discord;
@@ -41,7 +40,6 @@ bool ConfigureServices(ServiceCollection serviceCollection)
     {
         serviceCollection.AddSingleton(client)
             .AddSingleton(new InteractionService(client))
-            .AddSingleton(ConfigReader.Read())
             .AddSingleton<Database>()
             .AddSingleton<MessageLoggingService>()
             .AddSingleton<RentGeneratorService>()

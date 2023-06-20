@@ -8,7 +8,6 @@
 namespace BaroBot.Services;
 
 using BaroBot.API;
-using BaroBot.Configuration;
 using Discord;
 using Discord.WebSocket;
 
@@ -18,17 +17,14 @@ using Discord.WebSocket;
 public class StartupService
 {
     private readonly DiscordSocketClient discord;
-    private readonly BotConfig config;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StartupService"/> class.
     /// </summary>
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    /// <param name="config">An instance of the <see cref="BotConfig"/> class.</param>
-    public StartupService(DiscordSocketClient discord, BotConfig config)
+    public StartupService(DiscordSocketClient discord)
     {
         this.discord = discord;
-        this.config = config;
     }
 
     /// <summary>
@@ -37,10 +33,10 @@ public class StartupService
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     public async Task StartAsync()
     {
-        string token = config.DiscordToken;
+        string? token = Environment.GetEnvironmentVariable("DISCORD_TOKEN");
         if (string.IsNullOrEmpty(token))
         {
-            Log.Error("Please provide your Discord token in config.json.");
+            Log.Error("Please provide your Discord token using the env variable DISCORD_TOKEN");
             return;
         }
 
