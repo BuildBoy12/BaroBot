@@ -35,34 +35,51 @@ public class Database
         Log.Info("Database opened");
     }
 
-    /// <inheritdoc cref="IDatabase.Delete(object)"/>
+    /// <inheritdoc cref="IAlterPoco.Delete(object)"/>
     public int Delete<T>(T entity)
         where T : IDatabaseEntity
         => database.Delete(entity);
 
-    /// <inheritdoc cref="IDatabase.Fetch{T}()"/>
+    /// <inheritdoc cref="IQuery.Fetch{T}()"/>
     public List<T> Fetch<T>()
         where T : IDatabaseEntity
         => database.Fetch<T>();
 
+    /// <summary>
+    /// Fetches all entities that match the specified parameters.
+    /// </summary>
+    /// <param name="func">The parameters to search with.</param>
+    /// <typeparam name="T">The <see cref="Type"/> of entity to search for.</typeparam>
+    /// <returns>The found entities.</returns>
     public IEnumerable<T> Fetch<T>(Func<T, bool> func)
         where T : IDatabaseEntity
         => database.Fetch<T>().Where(func);
 
+    /// <summary>
+    /// Fetches the first entity that matches the specified parameters.
+    /// </summary>
+    /// <param name="func">The parameters to search with.</param>
+    /// <typeparam name="T">The <see cref="Type"/> of entity to search for.</typeparam>
+    /// <returns>The found entity, or null if one is not found.</returns>
     public T? FetchOne<T>(Func<T, bool> func)
         where T : IDatabaseEntity
         => database.Fetch<T>().FirstOrDefault(func);
 
-    /// <inheritdoc cref="IDatabase.Insert(object)"/>
+    /// <inheritdoc cref="IAlterPoco.Insert(object)"/>
     public void Insert<T>(T entity)
         where T : IDatabaseEntity
         => database.Insert(entity);
 
-    /// <inheritdoc cref="IDatabase.Update(object)"/>
+    /// <inheritdoc cref="IAlterPoco.Update(object)"/>
     public void Update<T>(T entity)
         where T : IDatabaseEntity =>
         database.Update(entity);
 
+    /// <summary>
+    /// Inserts an entity into the database, or updates one if it already exists.
+    /// </summary>
+    /// <param name="entity">The entity to insert or update.</param>
+    /// <typeparam name="T">The <see cref="Type"/> of the entity.</typeparam>
     public void Upsert<T>(T entity)
         where T : IDatabaseEntity
     {
