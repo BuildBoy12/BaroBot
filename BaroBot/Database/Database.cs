@@ -31,7 +31,7 @@ public class Database
             return;
         }
 
-        string cs = $"server=localhost;userid=root;password={databasePassword};database=barobot";
+        string cs = $"server=localhost;port=3306;database=barobot;userid=root;password={databasePassword}";
         database = DatabaseConfiguration.Build()
             .UsingConnectionString(cs)
             .UsingProvider<MySqlDatabaseProvider>()
