@@ -30,7 +30,7 @@ public class Database
             return;
         }
 
-        string connectionString = $"Server=127.0.0.1;Port=3306;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
+        string connectionString = $"Server=192.168.123.22;Port=3306;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
         database = DatabaseConfiguration.Build()
             .UsingConnectionString(connectionString)
             .UsingProvider<MySqlConnectorDatabaseProvider>()
