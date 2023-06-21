@@ -7,7 +7,6 @@
 
 namespace BaroBot.Database;
 
-using System.Reflection;
 using BaroBot.API;
 using BaroBot.Database.API;
 using PetaPoco;
@@ -41,19 +40,6 @@ public class Database
                 m.InflectColumnName = (inflector, s) => inflector.Underscore(s);
             })
             .Create();
-
-        Log.Debug("Connecting to database with " + connectionString);
-        database.ConnectionOpened += (_, _) => Test();
-    }
-
-    private void Test()
-    {
-        Log.Info("Database opened");
-        foreach (var type in Assembly.GetExecutingAssembly().GetTypes())
-        {
-            if (type.GetCustomAttribute<TableNameAttribute>() is TableNameAttribute tableName)
-                database.Execute($"CREATE TABLE IF NOT EXISTS {tableName.Value}");
-        }
     }
 
     /// <inheritdoc cref="IAlterPoco.Delete(object)"/>
