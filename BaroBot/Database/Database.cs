@@ -34,6 +34,11 @@ public class Database
         database = DatabaseConfiguration.Build()
             .UsingConnectionString(connectionString)
             .UsingProvider<MySqlConnectorDatabaseProvider>()
+            .UsingDefaultMapper<ConventionMapper>(m =>
+            {
+                m.InflectTableName = (inflector, s) => inflector.Pluralise(inflector.Underscore(s));
+                m.InflectColumnName = (inflector, s) => inflector.Underscore(s);
+            })
             .Create();
 
         Log.Debug("Connecting to database with " + connectionString);
