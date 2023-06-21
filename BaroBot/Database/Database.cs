@@ -106,7 +106,7 @@ public class Database
             else
                 Insert(entity);
         }
-        catch (Exception e)
+        catch (Exception)
         {
             Insert(entity);
         }
