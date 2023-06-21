@@ -50,7 +50,16 @@ public class Database
     /// <inheritdoc cref="IQuery.Fetch{T}()"/>
     public List<T> Fetch<T>()
         where T : IDatabaseEntity
-        => database.Fetch<T>();
+    {
+        try
+        {
+            return database.Fetch<T>();
+        }
+        catch (Exception)
+        {
+            return new List<T>();
+        }
+    }
 
     /// <summary>
     /// Fetches all entities that match the specified parameters.
@@ -60,7 +69,7 @@ public class Database
     /// <returns>The found entities.</returns>
     public IEnumerable<T> Fetch<T>(Func<T, bool> func)
         where T : IDatabaseEntity
-        => database.Fetch<T>().Where(func);
+        => Fetch<T>().Where(func);
 
     /// <summary>
     /// Fetches the first entity that matches the specified parameters.
@@ -70,7 +79,7 @@ public class Database
     /// <returns>The found entity, or null if one is not found.</returns>
     public T? FetchOne<T>(Func<T, bool> func)
         where T : IDatabaseEntity
-        => database.Fetch<T>().FirstOrDefault(func);
+        => Fetch<T>().FirstOrDefault(func);
 
     /// <inheritdoc cref="IAlterPoco.Insert(object)"/>
     public void Insert<T>(T entity)
@@ -90,10 +99,17 @@ public class Database
     public void Upsert<T>(T entity)
         where T : IDatabaseEntity
     {
-        if (database.Single<T>(entity.Id) is not null)
-            Update(entity);
-        else
+        try
+        {
+            if (database.Single<T>(entity.Id) is not null)
+                Update(entity);
+            else
+                Insert(entity);
+        }
+        catch (Exception e)
+        {
             Insert(entity);
+        }
     }
 
     private static bool ValidateEnvironmentVariables(out string? databaseName, out string? databasePassword, out string? databaseUser)
