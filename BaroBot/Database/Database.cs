@@ -31,13 +31,13 @@ public class Database
         }
 
         string connectionString = $"Server=127.0.0.1;Port=3306;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
-        Log.Debug($"Connecting with string '{connectionString}'");
         database = DatabaseConfiguration.Build()
             .UsingConnectionString(connectionString)
             .UsingProvider<MySqlConnectorDatabaseProvider>()
             .Create();
 
-        Log.Info("Database opened");
+        Log.Debug("Connecting to database with " + connectionString);
+        database.ConnectionOpened += (_, _) => Log.Info("Database opened");
     }
 
     /// <inheritdoc cref="IAlterPoco.Delete(object)"/>
