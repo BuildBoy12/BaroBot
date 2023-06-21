@@ -42,14 +42,18 @@ public class Database
             })
             .Create();
 
+        Log.Debug("Connecting to database with " + connectionString);
+        database.ConnectionOpened += (_, _) => Test();
+    }
+
+    private void Test()
+    {
+        Log.Info("Database opened");
         foreach (var type in Assembly.GetExecutingAssembly().GetTypes())
         {
             if (type.GetCustomAttribute<TableNameAttribute>() is TableNameAttribute tableName)
                 database.Execute($"CREATE TABLE IF NOT EXISTS {tableName.Value}");
         }
-
-        Log.Debug("Connecting to database with " + connectionString);
-        database.ConnectionOpened += (_, _) => Log.Info("Database opened");
     }
 
     /// <inheritdoc cref="IAlterPoco.Delete(object)"/>
