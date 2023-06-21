@@ -10,13 +10,14 @@ namespace BaroBot.Database;
 using BaroBot.API;
 using BaroBot.Database.API;
 using PetaPoco;
+using PetaPoco.Providers;
 
 /// <summary>
 /// Represents the database for persistence.
 /// </summary>
 public class Database
 {
-    private readonly PetaPoco.Database database = null!;
+    private readonly IDatabase database = null!;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
@@ -31,7 +32,10 @@ public class Database
 
         string connectionString = $"Server=127.0.0.1;Port=3306;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
         Log.Debug($"Connecting with string '{connectionString}'");
-        database = new PetaPoco.Database(connectionString, "MySqlConnector");
+        database = DatabaseConfiguration.Build()
+            .UsingConnectionString(connectionString)
+            .UsingProvider<MySqlConnectorDatabaseProvider>()
+            .Create();
 
         Log.Info("Database opened");
     }
