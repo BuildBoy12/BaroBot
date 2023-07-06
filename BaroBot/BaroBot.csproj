@@ -17,7 +17,7 @@
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="7.0.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="7.0.0" />
     <PackageReference Include="MySqlConnector" Version="2.2.6" />
-    <PackageReference Include="PetaPoco.Compiled" Version="6.0.566" />
+    <PackageReference Include="NHibernate" Version="5.4.3" />
 	<PackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.435" />
   </ItemGroup>
 
@@ -25,6 +25,24 @@
     <Content Include="..\.dockerignore">
       <Link>.dockerignore</Link>
     </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Database\Mappings\Categoy.hbm.xml" />
+    <None Update="hibernate.cfg.xml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Database\Mappings\Category.hbm.xml" />
+    <EmbeddedResource Include="Database\Mappings\Category.hbm.xml" />
+    <None Remove="Database\Mappings\RentGenerator.xml" />
+    <EmbeddedResource Include="Database\Mappings\RentGenerator.xml" />
+    <None Remove="Database\Mappings\RentedChannel.xml" />
+    <EmbeddedResource Include="Database\Mappings\RentedChannel.xml" />
+    <None Remove="Database\Mappings\GuildConfig.hbm.xml" />
+    <EmbeddedResource Include="Database\Mappings\GuildConfig.hbm.xml" />
   </ItemGroup>
 
 </Project>

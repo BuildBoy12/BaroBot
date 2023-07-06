@@ -5,16 +5,14 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Database.Models;
+namespace BaroBot.Database.Domain;
 
 using BaroBot.Database.API;
 using Discord.WebSocket;
-using PetaPoco;
 
 /// <summary>
 /// Represents a guilds configuration.
 /// </summary>
-[TableName("ServerConfigs")]
 public class GuildConfig : IDatabaseEntity
 {
     /// <summary>
@@ -34,7 +32,7 @@ public class GuildConfig : IDatabaseEntity
     }
 
     /// <inheritdoc />
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the guild.

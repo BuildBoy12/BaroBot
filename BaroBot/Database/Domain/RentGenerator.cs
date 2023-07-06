@@ -5,16 +5,14 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Database.Models;
+namespace BaroBot.Database.Domain;
 
 using BaroBot.Database.API;
 using Discord.Rest;
-using PetaPoco;
 
 /// <summary>
 /// Represents a discord channel used to generate additional voice channels.
 /// </summary>
-[TableName("RentGenerators")]
 public class RentGenerator : IDatabaseEntity
 {
     /// <summary>
@@ -35,7 +33,7 @@ public class RentGenerator : IDatabaseEntity
     }
 
     /// <inheritdoc/>
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the channel.

@@ -9,15 +9,16 @@ namespace BaroBot.Database;
 
 using BaroBot.API;
 using BaroBot.Database.API;
-using PetaPoco;
-using PetaPoco.Providers;
+using NHibernate;
+using NHibernate.Cfg;
+using Environment = System.Environment;
 
 /// <summary>
 /// Represents the database for persistence.
 /// </summary>
 public class Database
 {
-    private readonly IDatabase database = null!;
+    private ISession session;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
@@ -31,21 +32,25 @@ public class Database
         }
 
         string connectionString = $"Server=192.168.123.22;Port=3306;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
-        database = DatabaseConfiguration.Build()
-            .UsingConnectionString(connectionString)
-            .UsingProvider<MySqlConnectorDatabaseProvider>()
-            .UsingDefaultMapper<ConventionMapper>(m =>
-            {
-                m.InflectTableName = (inflector, s) => inflector.Pluralise(inflector.Underscore(s));
-                m.InflectColumnName = (inflector, s) => inflector.Underscore(s);
-            })
-            .Create();
+        Configuration config = new Configuration();
+        Dictionary<string, string> props = new Dictionary<string, string>
+        {
+            { "hibernate.dialect", "NHibernate.Dialect.MySQLDialect" },
+            { "hibernate.connection.provider", "NHibernate.Connection.DriverConnectionProvider" },
+            { "hibernate.connection.driver_class", "NHibernate.Driver.MySqlDataDriver" },
+            { "hibernate.connection.connection_string", connectionString },
+        };
+
+        config.AddProperties(props);
+        config.AddFile("hibernate.cfg.xml");
+        ISessionFactory factory = config.BuildSessionFactory();
+        session = factory.OpenSession();
     }
 
-    /// <inheritdoc cref="IAlterPoco.Delete(object)"/>
-    public int Delete<T>(T entity)
+    /// <inheritdoc cref="ISession.Delete(object)"/>
+    public void Delete<T>(T entity)
         where T : IDatabaseEntity
-        => database.Delete(entity);
+        => session.Delete(entity);
 
     /// <inheritdoc cref="IQuery.Fetch{T}()"/>
     public List<T> Fetch<T>()
@@ -81,15 +86,15 @@ public class Database
         where T : IDatabaseEntity
         => Fetch<T>().FirstOrDefault(func);
 
-    /// <inheritdoc cref="IAlterPoco.Insert(object)"/>
+    /// <inheritdoc cref="ISession.Save(object)"/>
     public void Insert<T>(T entity)
         where T : IDatabaseEntity
-        => database.Insert(entity);
+        => session.Save(entity);
 
-    /// <inheritdoc cref="IAlterPoco.Update(object)"/>
+    /// <inheritdoc cref="ISession.Update(object)"/>
     public void Update<T>(T entity)
         where T : IDatabaseEntity =>
-        database.Update(entity);
+        session.Update(entity);
 
     /// <summary>
     /// Inserts an entity into the database, or updates one if it already exists.

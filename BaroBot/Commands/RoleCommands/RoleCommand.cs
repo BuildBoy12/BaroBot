@@ -8,7 +8,7 @@
 namespace BaroBot.Commands.RoleCommands;
 
 using BaroBot.Database;
-using BaroBot.Database.Models;
+using BaroBot.Database.Domain;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;

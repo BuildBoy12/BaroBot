@@ -5,7 +5,7 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Database.Models;
+namespace BaroBot.Database.Domain;
 
 using System.Net;
 using System.Net.Sockets;
@@ -14,12 +14,10 @@ using BaroBot.Database.API;
 using Discord;
 using Discord.Rest;
 using Discord.WebSocket;
-using PetaPoco;
 
 /// <summary>
 /// Represents a generated category.
 /// </summary>
-[TableName("Categories")]
 public class Category : IDatabaseEntity
 {
     /// <summary>
@@ -56,7 +54,7 @@ public class Category : IDatabaseEntity
     }
 
     /// <inheritdoc />
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     /// <summary>
     /// Gets or sets name of the category.

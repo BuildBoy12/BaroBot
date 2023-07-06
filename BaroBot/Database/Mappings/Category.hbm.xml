@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<hibernate-mapping xmlns="urn:nhibernate-mapping-2.2"
+                   assembly="BaroBot"
+                   namespace="BaroBot.Database.Domain">
+
+    <class name="Category">
+        <id name="Id">
+            <generator class="guid" />
+        </id>
+        <property name="Name" />
+        <property name="GuildId" />
+        <property name="CategoryId" />
+        <property name="RoleId" />
+        <property name="ServerIp" />
+    </class>
+
+</hibernate-mapping>

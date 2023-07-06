@@ -7,7 +7,7 @@
 
 namespace BaroBot.Commands.CategoryCommands;
 
-using BaroBot.Database.Models;
+using BaroBot.Database.Domain;
 using Discord;
 using Discord.Interactions;
 using Discord.Rest;

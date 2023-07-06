@@ -15,5 +15,5 @@ public interface IDatabaseEntity
     /// <summary>
     /// Gets or sets the id of the entity.
     /// </summary>
-    int Id { get; set; }
+    Guid Id { get; set; }
 }
