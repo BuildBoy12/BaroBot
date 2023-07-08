@@ -37,7 +37,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Database\Mappings\Category.hbm.xml" />
     <EmbeddedResource Include="Database\Mappings\GuildConfig.hbm.xml" />
-    <EmbeddedResource Include="Database\Mappings\RentedCHannel.hbm.xml" />
+    <EmbeddedResource Include="Database\Mappings\RentedChannel.hbm.xml" />
     <EmbeddedResource Include="Database\Mappings\RentGenerator.hbm.xml" />
   </ItemGroup>
 
