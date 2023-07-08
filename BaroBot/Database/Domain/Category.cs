@@ -115,17 +115,10 @@ public class Category : IDatabaseEntity
     /// <summary>
     /// Represents an IP to be directly associated with a category.
     /// </summary>
-    public class Ip
+    public struct Ip
     {
         /// <summary>
-        /// Initializes a new instance of the <see cref="Ip"/> class.
-        /// </summary>
-        public Ip()
-        {
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="Ip"/> class.
+        /// Initializes a new instance of the <see cref="Ip"/> struct.
         /// </summary>
         /// <param name="connectionString"><inheritdoc cref="ConnectionString"/></param>
         /// <param name="resolveOnQuery"><inheritdoc cref="ResolveOnQuery"/></param>

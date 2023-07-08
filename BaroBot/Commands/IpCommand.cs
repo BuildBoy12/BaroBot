@@ -61,7 +61,7 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
             return;
         }
 
-        string? connectionString = await category.ServerIp.RetrieveConnectionStringAsync();
+        string? connectionString = await category.ServerIp.Value.RetrieveConnectionStringAsync();
         if (string.IsNullOrEmpty(connectionString))
         {
             await RespondAsync("Unable to resolve the current IP.");
