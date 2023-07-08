@@ -11,12 +11,7 @@
         <property name="GuildId" />
         <property name="CategoryId" />
         <property name="RoleId" />
-        <property name="ServerIp" type="Category+Ip" />
-        <joined-subclass name="Category+Ip" table="IP">
-            <key column="CATEGORY" />
-            <property name="ConnectionString" />
-            <property name="ResolveOnQuery" />
-        </joined-subclass>
+        <property name="ServerIp" />
     </class>
 
 </hibernate-mapping>

@@ -7,8 +7,6 @@
 
 namespace BaroBot.Database.Domain;
 
-using System.Net;
-using System.Net.Sockets;
 using BaroBot.API;
 using BaroBot.Database.API;
 using Discord;
@@ -110,55 +108,5 @@ public class Category : IDatabaseEntity
         await category.DeleteAsync();
         await role.DeleteAsync();
         return true;
-    }
-
-    /// <summary>
-    /// Represents an IP to be directly associated with a category.
-    /// </summary>
-    public struct Ip
-    {
-        /// <summary>
-        /// Initializes a new instance of the <see cref="Ip"/> struct.
-        /// </summary>
-        /// <param name="connectionString"><inheritdoc cref="ConnectionString"/></param>
-        /// <param name="resolveOnQuery"><inheritdoc cref="ResolveOnQuery"/></param>
-        public Ip(string connectionString, bool resolveOnQuery)
-        {
-            ConnectionString = connectionString;
-            ResolveOnQuery = resolveOnQuery;
-        }
-
-        /// <summary>
-        /// Gets or sets the address to connect to.
-        /// </summary>
-        public string? ConnectionString { get; set; }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether the connection string should be resolved when queried with <see cref="RetrieveConnectionStringAsync"/>.
-        /// </summary>
-        public bool ResolveOnQuery { get; set; }
-
-        /// <summary>
-        /// Returns a connection string using the properties of the ip.
-        /// </summary>
-        /// <returns>A <see cref="Task{TResult}"/> representing the result of the asynchronous operation.</returns>
-        public async Task<string?> RetrieveConnectionStringAsync()
-        {
-            if (ConnectionString is null)
-                return null;
-
-            if (!ResolveOnQuery)
-                return ConnectionString;
-
-            try
-            {
-                IPAddress[] addresses = await Dns.GetHostAddressesAsync(ConnectionString);
-                return addresses[0].ToString();
-            }
-            catch (SocketException)
-            {
-                return null;
-            }
-        }
     }
 }

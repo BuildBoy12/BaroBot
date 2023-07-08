@@ -40,11 +40,11 @@ public partial class CategoryCommand
             return;
         }
 
-        Category.Ip ip;
+        Ip ip;
         try
         {
             IPAddress[] addresses = await Dns.GetHostAddressesAsync(connectionString);
-            ip = new Category.Ip(DomainRegex.IsMatch(connectionString) ? connectionString : addresses[0].ToString(), resolveOnQuery);
+            ip = new Ip(DomainRegex.IsMatch(connectionString) ? connectionString : addresses[0].ToString(), resolveOnQuery);
         }
         catch (SocketException)
         {
