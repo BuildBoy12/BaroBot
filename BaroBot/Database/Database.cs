@@ -166,7 +166,7 @@ public class Database
         ISessionFactory sessionFactory = Fluently.Configure()
             .Database(MySQLConfiguration.Standard.ConnectionString(connectionString).ShowSql())
             .Mappings(m => m.AutoMappings.Add(AutoMap.Assembly(Assembly.GetExecutingAssembly())))
-            .ExposeConfiguration(cfg => new SchemaExport(cfg).Create(false, false))
+            .ExposeConfiguration(cfg => new SchemaExport(cfg).Execute(false, true, false))
             .BuildSessionFactory();
 
         return sessionFactory.OpenSession();
