@@ -20,10 +20,10 @@ public class RentedChannelMap : ClassMap<RentedChannel>
     /// </summary>
     public RentedChannelMap()
     {
-        Id(category => category.Id);
-        Map(category => category.ChannelId);
-        Map(category => category.GuildId);
-        Map(category => category.OwnerId);
+        Id(rentedChannel => rentedChannel.Id);
+        Map(rentedChannel => rentedChannel.ChannelId);
+        Map(rentedChannel => rentedChannel.GuildId);
+        Map(rentedChannel => rentedChannel.OwnerId);
         Table(nameof(RentedChannel));
     }
 }

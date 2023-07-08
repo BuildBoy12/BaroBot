@@ -20,11 +20,11 @@ public class GuildConfigMap : ClassMap<GuildConfig>
     /// </summary>
     public GuildConfigMap()
     {
-        Id(category => category.Id);
-        Map(category => category.GuildId);
-        Map(category => category.ArchiveCategoryId);
-        Map(category => category.LogChannelId);
-        HasMany(category => category.RentNames);
+        Id(guildConfig => guildConfig.Id);
+        Map(guildConfig => guildConfig.GuildId);
+        Map(guildConfig => guildConfig.ArchiveCategoryId);
+        Map(guildConfig => guildConfig.LogChannelId);
+        Map(guildConfig => guildConfig.RentNames);
         Table(nameof(GuildConfig));
     }
 }

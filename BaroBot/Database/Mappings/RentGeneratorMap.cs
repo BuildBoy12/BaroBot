@@ -20,9 +20,9 @@ public class RentGeneratorMap : ClassMap<RentGenerator>
     /// </summary>
     public RentGeneratorMap()
     {
-        Id(category => category.Id);
-        Map(category => category.ChannelId);
-        Map(category => category.GuildId);
+        Id(rentGenerator => rentGenerator.Id);
+        Map(rentGenerator => rentGenerator.ChannelId);
+        Map(rentGenerator => rentGenerator.GuildId);
         Table(nameof(RentGenerator));
     }
 }
