@@ -43,6 +43,7 @@
     <EmbeddedResource Include="Database\Mappings\RentedChannel.xml" />
     <None Remove="Database\Mappings\GuildConfig.hbm.xml" />
     <EmbeddedResource Include="Database\Mappings\GuildConfig.hbm.xml" />
+    <None Remove="Database\Mappings\Ip.hbm.xml" />
   </ItemGroup>
 
 </Project>

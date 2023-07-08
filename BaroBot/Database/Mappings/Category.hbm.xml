@@ -11,7 +11,11 @@
         <property name="GuildId" />
         <property name="CategoryId" />
         <property name="RoleId" />
-        <property name="ServerIp" />
+        <property name="ServerIp" type="Ip" />
+        <subclass name="Ip" discriminator-value="D">
+            <property name="ConnectionString"/>
+            <property name="ResolveOnQuery"/>
+        </subclass>
     </class>
 
 </hibernate-mapping>
