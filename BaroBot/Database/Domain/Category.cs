@@ -7,6 +7,8 @@
 
 namespace BaroBot.Database.Domain;
 
+using System.Net;
+using System.Net.Sockets;
 using BaroBot.API;
 using BaroBot.Database.API;
 using Discord;
@@ -77,7 +79,35 @@ public class Category : IDatabaseEntity
     /// <summary>
     /// Gets or sets the ip associated with the category.
     /// </summary>
-    public Ip? ServerIp { get; set; }
+    public string? Ip { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the connection string should be resolved when queried with <see cref="RetrieveIpAsync"/>.
+    /// </summary>
+    public bool ResolveIpOnQuery { get; set; }
+
+    /// <summary>
+    /// Returns a connection string using the properties of the ip.
+    /// </summary>
+    /// <returns>A <see cref="Task{TResult}"/> representing the result of the asynchronous operation.</returns>
+    public async Task<string?> RetrieveIpAsync()
+    {
+        if (Ip is null)
+            return null;
+
+        if (!ResolveIpOnQuery)
+            return Ip;
+
+        try
+        {
+            IPAddress[] addresses = await Dns.GetHostAddressesAsync(Ip);
+            return addresses[0].ToString();
+        }
+        catch (SocketException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// Deletes the category.

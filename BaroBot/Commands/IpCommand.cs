@@ -55,13 +55,13 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
             return;
         }
 
-        if (category.ServerIp is null)
+        if (category.Ip is null)
         {
             await RespondAsync("An IP is not set for this category.");
             return;
         }
 
-        string? connectionString = await category.ServerIp.RetrieveConnectionStringAsync();
+        string? connectionString = await category.RetrieveIpAsync();
         if (string.IsNullOrEmpty(connectionString))
         {
             await RespondAsync("Unable to resolve the current IP.");

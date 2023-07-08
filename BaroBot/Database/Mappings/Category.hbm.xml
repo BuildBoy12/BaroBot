@@ -11,7 +11,8 @@
         <property name="GuildId" />
         <property name="CategoryId" />
         <property name="RoleId" />
-        <property name="ServerIp" type="BaroBot.Database.Domain.Ip" />
+        <property name="Ip" />
+        <property name="ResolveIpOnQuery" />
     </class>
 
 </hibernate-mapping>

@@ -40,11 +40,11 @@ public partial class CategoryCommand
             return;
         }
 
-        Ip ip;
+        string? ip;
         try
         {
             IPAddress[] addresses = await Dns.GetHostAddressesAsync(connectionString);
-            ip = new Ip(DomainRegex.IsMatch(connectionString) ? connectionString : addresses[0].ToString(), resolveOnQuery);
+            ip = DomainRegex.IsMatch(connectionString) ? connectionString : addresses[0].ToString();
         }
         catch (SocketException)
         {
@@ -52,7 +52,8 @@ public partial class CategoryCommand
             return;
         }
 
-        category.ServerIp = ip;
+        category.Ip = ip;
+        category.ResolveIpOnQuery = resolveOnQuery;
         database.Upsert(category);
         await RespondAsync($"Set {connectionString} as the connection to this categories server.", ephemeral: true);
     }
