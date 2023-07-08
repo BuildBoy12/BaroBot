@@ -26,13 +26,18 @@ public class Database
     /// </summary>
     public Database()
     {
-        if (!ValidateEnvironmentVariables(out string? databaseName, out string? databasePassword, out string? databaseUser))
+        if (!ValidateEnvironmentVariables(
+                out string? databaseIp,
+                out string? databasePort,
+                out string? databaseName,
+                out string? databasePassword,
+                out string? databaseUser))
         {
             Log.Error("One or more required environment variables were not found. The database will not be opened.");
             return;
         }
 
-        string connectionString = $"Server=192.168.123.22;Port=3306;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
+        string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
         Configuration config = new Configuration();
         config.Configure("hibernate.cfg.xml");
         config.AddAssembly(Assembly.GetExecutingAssembly());
@@ -118,12 +123,31 @@ public class Database
         }
     }
 
-    private static bool ValidateEnvironmentVariables(out string? databaseName, out string? databasePassword, out string? databaseUser)
+    private static bool ValidateEnvironmentVariables(
+        out string? databaseIp,
+        out string? databasePort,
+        out string? databaseName,
+        out string? databasePassword,
+        out string? databaseUser)
     {
         bool validated = true;
+        databaseIp = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_IP");
+        databasePort = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_PORT");
         databaseName = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_NAME");
         databasePassword = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_PASSWORD");
         databaseUser = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_USER");
+        if (string.IsNullOrEmpty(databaseIp))
+        {
+            Log.Warn("Environment variable BAROBOT_DATABASE_IP is null, using localhost");
+            databaseIp = "localhost";
+        }
+
+        if (string.IsNullOrEmpty(databaseIp))
+        {
+            Log.Warn("Environment variable BAROBOT_DATABASE_PORT is null, using 3306");
+            databasePort = "3306";
+        }
+
         if (string.IsNullOrEmpty(databaseName))
         {
             Log.Error("Environment variable BAROBOT_DATABASE_NAME is null");
