@@ -152,7 +152,7 @@ public class RentGeneratorService
             ? guildConfig.RentNames[random.Next(guildConfig.RentNames.Count)]
             : "{0}'s Channel";
 
-        string formattedName = string.Format(name, guildUser.Nickname ?? guildUser.Username);
+        string formattedName = string.Format(name, guildUser.Nickname ?? guildUser.DisplayName);
 
         RestVoiceChannel rentedVoiceChannel = await guild.CreateVoiceChannelAsync(formattedName, channel =>
         {
