@@ -20,7 +20,7 @@ using NHibernate.Tool.hbm2ddl;
 /// </summary>
 public class Database
 {
-    private readonly string connectionString = string.Empty;
+    private readonly ISession session;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
@@ -38,14 +38,15 @@ public class Database
             return;
         }
 
-        connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
+        string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
+        session = OpenSession(connectionString);
     }
 
     /// <inheritdoc cref="ISession.Delete(object)"/>
     public void Delete<T>(T entity)
         where T : IDatabaseEntity
     {
-        using (ISession session = OpenSession(connectionString))
+        using (session.BeginTransaction())
             session.Delete(entity);
     }
 
@@ -55,7 +56,7 @@ public class Database
     {
         try
         {
-            using (ISession session = OpenSession(connectionString))
+            using (session.BeginTransaction())
                 return session.Query<T>().ToList();
         }
         catch (Exception e)
@@ -89,7 +90,7 @@ public class Database
     public void Save<T>(T entity)
         where T : IDatabaseEntity
     {
-        using (ISession session = OpenSession(connectionString))
+        using (session.BeginTransaction())
             session.Save(entity);
     }
 
@@ -97,7 +98,7 @@ public class Database
     public void Update<T>(T entity)
         where T : IDatabaseEntity
     {
-        using (ISession session = OpenSession(connectionString))
+        using (session.BeginTransaction())
             session.Update(entity);
     }
 
@@ -109,7 +110,7 @@ public class Database
     public void Upsert<T>(T entity)
         where T : IDatabaseEntity
     {
-        using (ISession session = OpenSession(connectionString))
+        using (session.BeginTransaction())
             session.SaveOrUpdate(entity);
     }
 

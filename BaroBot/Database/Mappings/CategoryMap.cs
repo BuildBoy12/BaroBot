@@ -21,7 +21,7 @@ public class CategoryMap : ClassMap<Category>
     public CategoryMap()
     {
         Id(category => category.Id);
-        Map(category => category.Name);
+        Map(category => category.Name).Not.Nullable();
         Map(category => category.GuildId);
         Map(category => category.CategoryId);
         Map(category => category.RoleId);

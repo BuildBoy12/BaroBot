@@ -24,7 +24,7 @@ public class GuildConfigMap : ClassMap<GuildConfig>
         Map(category => category.GuildId);
         Map(category => category.ArchiveCategoryId);
         Map(category => category.LogChannelId);
-        Map(category => category.RentNames);
+        HasMany(category => category.RentNames);
         Table(nameof(GuildConfig));
     }
 }
