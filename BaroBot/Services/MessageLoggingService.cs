@@ -35,14 +35,14 @@ public class MessageLoggingService
         discord.MessageUpdated += OnMessageUpdated;
     }
 
-    private static async Task<string> BuildAttachmentsMessage(IMessage message, SocketGuildChannel channel)
+    private static async Task<string?> BuildAttachmentsMessage(IMessage message, SocketGuildChannel channel)
     {
         if (message.Attachments.Count == 0)
-            return "None";
+            return null;
 
         List<(string Name, string Url)> urls = await SetupAttachments(message, channel);
         if (urls.Count == 0)
-            return "None";
+            return null;
 
         StringBuilder stringBuilder = new StringBuilder().AppendLine();
 
@@ -97,7 +97,16 @@ public class MessageLoggingService
             return;
 
         IMessage deletedMessage = await message.GetOrDownloadAsync();
-        await SendLogMessage(guildChannel.Guild, "Message Deleted", $"Author: {deletedMessage.Author.Mention}\nMessage: {deletedMessage.Content}\nAttachments: {await BuildAttachmentsMessage(deletedMessage, guildChannel)}\nChannel: {MentionUtils.MentionChannel(deletedMessage.Channel.Id)}", Color.DarkOrange);
+        StringBuilder messageBuilder = new StringBuilder();
+        messageBuilder.Append("Author: ").AppendLine(deletedMessage.Author.Mention)
+            .Append("Message: ").AppendLine(deletedMessage.Content);
+
+        string? attachments = await BuildAttachmentsMessage(deletedMessage, guildChannel);
+        if (attachments is not null)
+            messageBuilder.Append("Attachments: ").AppendLine(attachments);
+
+        messageBuilder.Append("Channel ").AppendLine(MentionUtils.MentionChannel(deletedMessage.Channel.Id));
+        await SendLogMessage(guildChannel.Guild, "Message Deleted", messageBuilder.ToString(), Color.DarkOrange);
     }
 
     private async Task OnMessageUpdated(Cacheable<IMessage, ulong> before, SocketMessage after, ISocketMessageChannel channel)
@@ -108,8 +117,15 @@ public class MessageLoggingService
         IMessage beforeMessage = await before.GetOrDownloadAsync();
         if (beforeMessage.Content != after.Content)
         {
-            var formattedDiffs = diffPatch.FormatDiffs(beforeMessage.Content.Strip(), after.Content.Strip());
-            await SendLogMessage(guildChannel.Guild, "Message Edited", $"Author: {beforeMessage.Author.Mention}\nOriginal: {formattedDiffs.Previous}\nEdited: {formattedDiffs.Current}\nChannel: {MentionUtils.MentionChannel(channel.Id)}\n[Go To Message]({beforeMessage.GetJumpUrl()})", Color.Orange);
+            (string previous, string current) = diffPatch.FormatDiffs(beforeMessage.Content.Strip(), after.Content.Strip());
+            StringBuilder messageBuilder = new StringBuilder();
+            messageBuilder.Append("Author: ").AppendLine(beforeMessage.Author.Mention)
+                .Append("Original: ").AppendLine(previous)
+                .Append("Edited: ").AppendLine(current)
+                .Append("Channel: ").AppendLine(MentionUtils.MentionChannel(channel.Id))
+                .Append("[Go To Message](").Append(beforeMessage.GetJumpUrl()).Append(')');
+
+            await SendLogMessage(guildChannel.Guild, "Message Edited", messageBuilder.ToString(), Color.Orange);
         }
     }
 
