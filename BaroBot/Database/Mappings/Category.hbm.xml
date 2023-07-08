@@ -12,11 +12,11 @@
         <property name="CategoryId" />
         <property name="RoleId" />
         <property name="ServerIp" type="Category+Ip" />
-        <subclass name="Category+Ip" table="IP">
+        <joined-subclass name="Category+Ip" table="IP">
             <key column="CATEGORY" />
             <property name="ConnectionString" />
             <property name="ResolveOnQuery" />
-        </subclass>
+        </joined-subclass>
     </class>
 
 </hibernate-mapping>
