@@ -20,7 +20,7 @@ using NHibernate.Tool.hbm2ddl;
 /// </summary>
 public class Database
 {
-    private readonly ISession session;
+    private readonly ISession session = null!;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
@@ -46,8 +46,9 @@ public class Database
     public void Delete<T>(T entity)
         where T : IDatabaseEntity
     {
-        using (session.BeginTransaction())
-            session.Delete(entity);
+        using var transaction = session.BeginTransaction();
+        session.Delete(entity);
+        transaction.Commit();
     }
 
     /// <inheritdoc cref="ISession.Query{T}()"/>
@@ -90,16 +91,18 @@ public class Database
     public void Save<T>(T entity)
         where T : IDatabaseEntity
     {
-        using (session.BeginTransaction())
-            session.Save(entity);
+        using var transaction = session.BeginTransaction();
+        session.Save(entity);
+        transaction.Commit();
     }
 
     /// <inheritdoc cref="ISession.Update(object)"/>
     public void Update<T>(T entity)
         where T : IDatabaseEntity
     {
-        using (session.BeginTransaction())
-            session.Update(entity);
+        using var transaction = session.BeginTransaction();
+        session.Update(entity);
+        transaction.Commit();
     }
 
     /// <summary>
@@ -110,8 +113,9 @@ public class Database
     public void Upsert<T>(T entity)
         where T : IDatabaseEntity
     {
-        using (session.BeginTransaction())
-            session.SaveOrUpdate(entity);
+        using var transaction = session.BeginTransaction();
+        session.SaveOrUpdate(entity);
+        transaction.Commit();
     }
 
     private static bool ValidateEnvironmentVariables(
