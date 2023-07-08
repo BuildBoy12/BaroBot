@@ -7,6 +7,7 @@
 
 namespace BaroBot.Database;
 
+using System.Reflection;
 using BaroBot.API;
 using BaroBot.Database.API;
 using NHibernate;
@@ -18,7 +19,7 @@ using Environment = System.Environment;
 /// </summary>
 public class Database
 {
-    private ISession session;
+    private readonly ISession session = null!;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
@@ -33,6 +34,8 @@ public class Database
 
         string connectionString = $"Server=192.168.123.22;Port=3306;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
         Configuration config = new Configuration();
+        config.AddAssembly(Assembly.GetExecutingAssembly());
+
         Dictionary<string, string> props = new Dictionary<string, string>
         {
             { "hibernate.dialect", "NHibernate.Dialect.MySQLDialect" },
@@ -42,7 +45,7 @@ public class Database
         };
 
         config.AddProperties(props);
-        config.AddFile("hibernate.cfg.xml");
+
         ISessionFactory factory = config.BuildSessionFactory();
         session = factory.OpenSession();
     }
@@ -52,13 +55,13 @@ public class Database
         where T : IDatabaseEntity
         => session.Delete(entity);
 
-    /// <inheritdoc cref="IQuery.Fetch{T}()"/>
+    /// <inheritdoc cref="ISession.Query{T}()"/>
     public List<T> Fetch<T>()
         where T : IDatabaseEntity
     {
         try
         {
-            return database.Fetch<T>();
+            return session.Query<T>().ToList();
         }
         catch (Exception)
         {
@@ -106,7 +109,7 @@ public class Database
     {
         try
         {
-            if (database.Single<T>(entity.Id) is not null)
+            if (session.Get<T>(entity.Id) is not null)
                 Update(entity);
             else
                 Insert(entity);
