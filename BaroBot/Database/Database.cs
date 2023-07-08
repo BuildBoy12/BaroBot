@@ -38,8 +38,6 @@ public class Database
 
         Dictionary<string, string> props = new Dictionary<string, string>
         {
-            { "hibernate.dialect", "NHibernate.Dialect.MySQLDialect" },
-            { "hibernate.connection.provider", "NHibernate.Connection.DriverConnectionProvider" },
             { "hibernate.connection.driver_class", "NHibernate.Driver.MySqlDataDriver" },
             { "hibernate.connection.connection_string", connectionString },
         };
