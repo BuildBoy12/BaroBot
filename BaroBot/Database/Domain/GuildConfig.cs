@@ -52,7 +52,7 @@ public class GuildConfig : IDatabaseEntity
     /// <summary>
     /// Gets or sets the default names of channels created by a channel generator.
     /// </summary>
-    public virtual List<string> RentNames { get; set; } = new List<string>()
+    public virtual List<string> RentNames { get; set; } = new()
     {
         "{0}'s Room",
         "Casa de {0}",
