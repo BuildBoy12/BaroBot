@@ -54,37 +54,37 @@ public class Category : IDatabaseEntity
     }
 
     /// <inheritdoc />
-    public Guid Id { get; set; }
+    public virtual Guid Id { get; set; }
 
     /// <summary>
     /// Gets or sets name of the category.
     /// </summary>
-    public string Name { get; set; } = string.Empty;
+    public virtual string Name { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the id of the guild the category was created in.
     /// </summary>
-    public ulong GuildId { get; set; }
+    public virtual ulong GuildId { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the category.
     /// </summary>
-    public ulong CategoryId { get; set; }
+    public virtual ulong CategoryId { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the role.
     /// </summary>
-    public ulong RoleId { get; set; }
+    public virtual ulong RoleId { get; set; }
 
     /// <summary>
     /// Gets or sets the ip associated with the category.
     /// </summary>
-    public string? Ip { get; set; }
+    public virtual string? Ip { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the connection string should be resolved when queried with <see cref="RetrieveIpAsync"/>.
     /// </summary>
-    public bool ResolveIpOnQuery { get; set; }
+    public virtual bool ResolveIpOnQuery { get; set; }
 
     /// <summary>
     /// Returns a connection string using the properties of the ip.

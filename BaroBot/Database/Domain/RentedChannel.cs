@@ -36,20 +36,20 @@ public class RentedChannel : IDatabaseEntity
     }
 
     /// <inheritdoc />
-    public Guid Id { get; set; }
+    public virtual Guid Id { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the discord channel that is being rented.
     /// </summary>
-    public ulong ChannelId { get; set; }
+    public virtual ulong ChannelId { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the guild the rented channel resides in.
     /// </summary>
-    public ulong GuildId { get; set; }
+    public virtual ulong GuildId { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the user that rented the channel.
     /// </summary>
-    public ulong OwnerId { get; set; }
+    public virtual ulong OwnerId { get; set; }
 }

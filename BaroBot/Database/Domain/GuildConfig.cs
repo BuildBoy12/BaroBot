@@ -32,27 +32,27 @@ public class GuildConfig : IDatabaseEntity
     }
 
     /// <inheritdoc />
-    public Guid Id { get; set; }
+    public virtual Guid Id { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the guild.
     /// </summary>
-    public ulong GuildId { get; set; }
+    public virtual ulong GuildId { get; set; }
 
     /// <summary>
     /// Gets or sets the category that archived channels will be stored at.
     /// </summary>
-    public ulong ArchiveCategoryId { get; set; }
+    public virtual ulong ArchiveCategoryId { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the channel to log in.
     /// </summary>
-    public ulong LogChannelId { get; set; }
+    public virtual ulong LogChannelId { get; set; }
 
     /// <summary>
     /// Gets or sets the default names of channels created by a channel generator.
     /// </summary>
-    public List<string> RentNames { get; set; } = new()
+    public virtual List<string> RentNames { get; set; } = new()
     {
         "{0}'s Room",
         "Casa de {0}",

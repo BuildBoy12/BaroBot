@@ -33,15 +33,15 @@ public class RentGenerator : IDatabaseEntity
     }
 
     /// <inheritdoc/>
-    public Guid Id { get; set; }
+    public virtual Guid Id { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the channel.
     /// </summary>
-    public ulong ChannelId { get; set; }
+    public virtual ulong ChannelId { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the guild.
     /// </summary>
-    public ulong GuildId { get; set; }
+    public virtual ulong GuildId { get; set; }
 }
