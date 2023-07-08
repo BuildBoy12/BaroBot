@@ -58,7 +58,7 @@ public partial class CategoryCommand
             };
         });
 
-        database.Insert(new Category(restCategory, restRole));
+        database.Save(new Category(restCategory, restRole));
         await RespondAsync($"Category '{name}' created!");
     }
 }

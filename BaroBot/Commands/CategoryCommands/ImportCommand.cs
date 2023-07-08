@@ -41,7 +41,7 @@ public partial class CategoryCommand
             return;
         }
 
-        database.Insert(new Category(socketCategory, role));
+        database.Save(new Category(socketCategory, role));
         await RespondAsync($"Category '{socketCategory.Name}' imported!");
     }
 }

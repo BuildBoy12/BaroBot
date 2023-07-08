@@ -10,16 +10,17 @@ namespace BaroBot.Database;
 using System.Reflection;
 using BaroBot.API;
 using BaroBot.Database.API;
+using FluentNHibernate.Cfg;
+using FluentNHibernate.Cfg.Db;
 using NHibernate;
-using NHibernate.Cfg;
-using Environment = System.Environment;
+using NHibernate.Tool.hbm2ddl;
 
 /// <summary>
 /// Represents the database for persistence.
 /// </summary>
 public class Database
 {
-    private readonly ISession session = null!;
+    private readonly string connectionString = string.Empty;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
@@ -37,26 +38,16 @@ public class Database
             return;
         }
 
-        string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
-        Configuration config = new Configuration();
-        config.Configure("hibernate.cfg.xml");
-        config.AddAssembly(Assembly.GetExecutingAssembly());
-
-        Dictionary<string, string> props = new Dictionary<string, string>
-        {
-            { "connection.connection_string", connectionString },
-        };
-
-        config.AddProperties(props);
-
-        ISessionFactory factory = config.BuildSessionFactory();
-        session = factory.OpenSession();
+        connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
     }
 
     /// <inheritdoc cref="ISession.Delete(object)"/>
     public void Delete<T>(T entity)
         where T : IDatabaseEntity
-        => session.Delete(entity);
+    {
+        using (ISession session = OpenSession(connectionString))
+            session.Delete(entity);
+    }
 
     /// <inheritdoc cref="ISession.Query{T}()"/>
     public List<T> Fetch<T>()
@@ -64,7 +55,8 @@ public class Database
     {
         try
         {
-            return session.Query<T>().ToList();
+            using (ISession session = OpenSession(connectionString))
+                return session.Query<T>().ToList();
         }
         catch (Exception e)
         {
@@ -94,14 +86,20 @@ public class Database
         => Fetch<T>().FirstOrDefault(func);
 
     /// <inheritdoc cref="ISession.Save(object)"/>
-    public void Insert<T>(T entity)
+    public void Save<T>(T entity)
         where T : IDatabaseEntity
-        => session.Save(entity);
+    {
+        using (ISession session = OpenSession(connectionString))
+            session.Save(entity);
+    }
 
     /// <inheritdoc cref="ISession.Update(object)"/>
     public void Update<T>(T entity)
-        where T : IDatabaseEntity =>
-        session.Update(entity);
+        where T : IDatabaseEntity
+    {
+        using (ISession session = OpenSession(connectionString))
+            session.Update(entity);
+    }
 
     /// <summary>
     /// Inserts an entity into the database, or updates one if it already exists.
@@ -111,17 +109,8 @@ public class Database
     public void Upsert<T>(T entity)
         where T : IDatabaseEntity
     {
-        try
-        {
-            if (session.Get<T>(entity.Id) is not null)
-                Update(entity);
-            else
-                Insert(entity);
-        }
-        catch (Exception)
-        {
-            Insert(entity);
-        }
+        using (ISession session = OpenSession(connectionString))
+            session.SaveOrUpdate(entity);
     }
 
     private static bool ValidateEnvironmentVariables(
@@ -168,5 +157,16 @@ public class Database
         }
 
         return validated;
+    }
+
+    private static ISession OpenSession(string connectionString)
+    {
+        ISessionFactory sessionFactory = Fluently.Configure()
+            .Database(MySQLConfiguration.Standard.ConnectionString(connectionString).ShowSql())
+            .Mappings(m => m.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
+            .ExposeConfiguration(cfg => new SchemaExport(cfg).Create(false, false))
+            .BuildSessionFactory();
+
+        return sessionFactory.OpenSession();
     }
 }

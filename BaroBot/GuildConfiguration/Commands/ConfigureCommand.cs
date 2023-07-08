@@ -36,7 +36,7 @@ public partial class ConfigureCommand : InteractionModuleBase<SocketInteractionC
         if (guildConfig is null)
         {
             guildConfig = new GuildConfig(guild);
-            database.Insert(guildConfig);
+            database.Save(guildConfig);
         }
 
         return guildConfig;

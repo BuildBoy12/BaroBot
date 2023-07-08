@@ -145,7 +145,7 @@ public class RentGeneratorService
         if (guildConfig is null)
         {
             guildConfig = new GuildConfig(guild);
-            database.Insert(guildConfig);
+            database.Save(guildConfig);
         }
 
         string name = guildConfig.RentNames.Count > 0
@@ -163,6 +163,6 @@ public class RentGeneratorService
 
         await rentedVoiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
         await guildUser.ModifyAsync(properties => properties.Channel = rentedVoiceChannel);
-        database.Insert(new RentedChannel(rentedVoiceChannel, socketUser));
+        database.Save(new RentedChannel(rentedVoiceChannel, socketUser));
     }
 }

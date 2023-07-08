@@ -33,7 +33,7 @@ public partial class CategoryCommand
         if (guildConfig is null)
         {
             guildConfig = new GuildConfig(Context.Guild);
-            database.Insert(guildConfig);
+            database.Save(guildConfig);
         }
 
         if (guildConfig.ArchiveCategoryId == 0 ||

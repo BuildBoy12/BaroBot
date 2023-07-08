@@ -150,7 +150,7 @@ public class MessageLoggingService
         if (config is null)
         {
             config = new GuildConfig(guild);
-            database.Insert(config);
+            database.Save(config);
         }
 
         if (config.LogChannelId == 0)
