@@ -3,7 +3,7 @@
                    assembly="BaroBot"
                    namespace="BaroBot.Database.Domain">
 
-    <class name="RentedChannel" table="RENTED_CHANNELS">
+    <class name="RentedChannel" table="rented_channels">
         <id name="Id">
             <generator class="guid" />
         </id>
