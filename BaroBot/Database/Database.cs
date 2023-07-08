@@ -32,14 +32,14 @@ public class Database
             return;
         }
 
-        string connectionString = $"Server=192.168.123.22;Port=3306;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
+        string connectionString = $"Server=localhost;Port=3306;Database={databaseName};Uid={databaseUser};Pwd={databasePassword}";
         Configuration config = new Configuration();
         config.Configure("hibernate.cfg.xml");
         config.AddAssembly(Assembly.GetExecutingAssembly());
 
         Dictionary<string, string> props = new Dictionary<string, string>
         {
-            { "hibernate.connection.connection_string", connectionString },
+            { "connection.connection_string", connectionString },
         };
 
         config.AddProperties(props);
