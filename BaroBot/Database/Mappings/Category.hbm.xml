@@ -11,8 +11,8 @@
         <property name="GuildId" />
         <property name="CategoryId" />
         <property name="RoleId" />
-        <property name="ServerIp" type="Ip" />
-        <subclass name="Ip" discriminator-value="D">
+        <property name="ServerIp" type="Category+Ip" />
+        <subclass name="Category+Ip" discriminator-value="D">
             <property name="ConnectionString"/>
             <property name="ResolveOnQuery"/>
         </subclass>
