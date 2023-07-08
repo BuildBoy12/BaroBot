@@ -66,8 +66,9 @@ public class Database
         {
             return session.Query<T>().ToList();
         }
-        catch (Exception)
+        catch (Exception e)
         {
+            Log.Error($"Error while fetching entities of type {typeof(T).Name}: {e}");
             return new List<T>();
         }
     }
