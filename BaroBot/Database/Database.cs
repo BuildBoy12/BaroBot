@@ -10,6 +10,7 @@ namespace BaroBot.Database;
 using System.Reflection;
 using BaroBot.API;
 using BaroBot.Database.API;
+using FluentNHibernate.Automapping;
 using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
 using NHibernate;
@@ -164,7 +165,7 @@ public class Database
     {
         ISessionFactory sessionFactory = Fluently.Configure()
             .Database(MySQLConfiguration.Standard.ConnectionString(connectionString).ShowSql())
-            .Mappings(m => m.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
+            .Mappings(m => m.AutoMappings.Add(AutoMap.Assembly(Assembly.GetExecutingAssembly())))
             .ExposeConfiguration(cfg => new SchemaExport(cfg).Create(false, false))
             .BuildSessionFactory();
 
