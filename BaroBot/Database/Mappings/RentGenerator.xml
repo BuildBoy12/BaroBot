@@ -3,7 +3,7 @@
                    assembly="BaroBot"
                    namespace="BaroBot.Database.Domain">
 
-    <class name="RentGenerator">
+    <class name="RentGenerator" table="RENT_GENERATORS">
         <id name="Id">
             <generator class="guid" />
         </id>

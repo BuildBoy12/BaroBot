@@ -3,7 +3,7 @@
                    assembly="BaroBot"
                    namespace="BaroBot.Database.Domain">
 
-    <class name="GuildConfig">
+    <class name="GuildConfig" table="GUILD_CONFIGS">
         <id name="Id">
             <generator class="guid" />
         </id>
