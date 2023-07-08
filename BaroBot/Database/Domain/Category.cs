@@ -90,7 +90,7 @@ public class Category : IDatabaseEntity
     /// Returns a connection string using the properties of the ip.
     /// </summary>
     /// <returns>A <see cref="Task{TResult}"/> representing the result of the asynchronous operation.</returns>
-    public async Task<string?> RetrieveIpAsync()
+    public virtual async Task<string?> RetrieveIpAsync()
     {
         if (Ip is null)
             return null;
@@ -114,7 +114,7 @@ public class Category : IDatabaseEntity
     /// </summary>
     /// <param name="client">An instance of the current <see cref="DiscordSocketClient"/>.</param>
     /// <returns>A value indicating whether the category was successfully deleted.</returns>
-    public async Task<bool> Delete(DiscordSocketClient client)
+    public virtual async Task<bool> Delete(DiscordSocketClient client)
     {
         SocketGuild? guild = client.GetGuild(GuildId);
         if (guild is null)
