@@ -28,22 +28,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Remove="Database\Mappings\Categoy.hbm.xml" />
     <None Update="hibernate.cfg.xml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
 
   <ItemGroup>
-    <None Remove="Database\Mappings\Category.hbm.xml" />
     <EmbeddedResource Include="Database\Mappings\Category.hbm.xml" />
-    <None Remove="Database\Mappings\RentGenerator.xml" />
     <EmbeddedResource Include="Database\Mappings\RentGenerator.xml" />
-    <None Remove="Database\Mappings\RentedChannel.xml" />
     <EmbeddedResource Include="Database\Mappings\RentedChannel.xml" />
-    <None Remove="Database\Mappings\GuildConfig.hbm.xml" />
     <EmbeddedResource Include="Database\Mappings\GuildConfig.hbm.xml" />
-    <None Remove="Database\Mappings\Ip.hbm.xml" />
   </ItemGroup>
 
 </Project>
