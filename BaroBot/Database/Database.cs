@@ -38,7 +38,6 @@ public class Database
         }
 
         string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
-        Log.Debug(connectionString);
         Configuration config = new Configuration();
         config.Configure("hibernate.cfg.xml");
         config.AddAssembly(Assembly.GetExecutingAssembly());
