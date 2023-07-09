@@ -4,6 +4,7 @@
 // Licensed under the MIT license.
 // </copyright>
 // -----------------------------------------------------------------------
+#pragma warning disable SA1309
 
 namespace BaroBot.Database;
 
@@ -20,7 +21,8 @@ using NHibernate.Tool.hbm2ddl;
 /// </summary>
 public class Database
 {
-    private readonly ISession session = null!;
+
+    private readonly ISession _session = null!;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
@@ -39,26 +41,23 @@ public class Database
         }
 
         string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
-        session = OpenSession(connectionString);
+        _session = OpenSession(connectionString);
     }
 
     /// <inheritdoc cref="ISession.Delete(object)"/>
     public void Delete<T>(T entity)
         where T : IDatabaseEntity
     {
-        using var transaction = session.BeginTransaction();
-        session.Delete(entity);
-        transaction.Commit();
+        RunTransaction(session => session.Delete(entity));
     }
 
     /// <inheritdoc cref="ISession.Query{T}()"/>
-    public List<T> Fetch<T>()
+    public IList<T> Fetch<T>()
         where T : IDatabaseEntity
     {
         try
         {
-            using (session.BeginTransaction())
-                return session.Query<T>().ToList();
+            return _session.CreateCriteria(typeof(T)).List<T>();
         }
         catch (Exception e)
         {
@@ -91,18 +90,14 @@ public class Database
     public void Save<T>(T entity)
         where T : IDatabaseEntity
     {
-        using var transaction = session.BeginTransaction();
-        session.Save(entity);
-        transaction.Commit();
+        RunTransaction(session => session.Save(entity));
     }
 
     /// <inheritdoc cref="ISession.Update(object)"/>
     public void Update<T>(T entity)
         where T : IDatabaseEntity
     {
-        using var transaction = session.BeginTransaction();
-        session.Update(entity);
-        transaction.Commit();
+        RunTransaction(session => session.Update(entity));
     }
 
     /// <summary>
@@ -113,9 +108,7 @@ public class Database
     public void Upsert<T>(T entity)
         where T : IDatabaseEntity
     {
-        using var transaction = session.BeginTransaction();
-        session.SaveOrUpdate(entity);
-        transaction.Commit();
+        RunTransaction(session => session.SaveOrUpdate(entity));
     }
 
     private static bool ValidateEnvironmentVariables(
@@ -173,5 +166,20 @@ public class Database
             .BuildSessionFactory();
 
         return sessionFactory.OpenSession();
+    }
+
+    private void RunTransaction(Action<ISession> action)
+    {
+        using var transaction = _session.BeginTransaction();
+        try
+        {
+            action(_session);
+            transaction.Commit();
+        }
+        catch (Exception e)
+        {
+            transaction.Rollback();
+            Log.Error($"Error commiting transaction: {e}");
+        }
     }
 }
