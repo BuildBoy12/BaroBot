@@ -160,9 +160,9 @@ public class Database
     private static ISession OpenSession(string connectionString)
     {
         ISessionFactory sessionFactory = Fluently.Configure()
-            .Database(MySQLConfiguration.Standard.ConnectionString(connectionString).ShowSql())
+            .Database(MySQLConfiguration.Standard.ConnectionString(connectionString))
             .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
-            .ExposeConfiguration(configuration => new SchemaExport(configuration).Execute(false, true, false))
+            // .ExposeConfiguration(configuration => new SchemaExport(configuration).Execute(false, true, false))
             .BuildSessionFactory();
 
         return sessionFactory.OpenSession();
