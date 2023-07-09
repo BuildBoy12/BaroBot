@@ -79,7 +79,7 @@ public class MessageLoggingService
                 await using FileStream fileStream = new FileStream(path, FileMode.Create);
                 await stream.CopyToAsync(fileStream);
 
-                urls.Add((attachment.Filename, $"https://barobot.net/attachments/{idPath}/{attachment.Filename}"));
+                urls.Add((attachment.Filename, $"https://barobot.net/{idPath}/{attachment.Filename}"));
             }
 
             return urls;
