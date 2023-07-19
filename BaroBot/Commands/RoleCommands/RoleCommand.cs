@@ -47,6 +47,7 @@ public partial class RoleCommand : InteractionModuleBase<SocketInteractionContex
             .WithTitle("Available Roles")
             .WithDescription(string.Join(Environment.NewLine, availableRoles))
             .WithColor(Color.Red)
+            .WithFooter("Use '/role toggle (name)' to add or remove a role")
             .Build();
     }
 }
