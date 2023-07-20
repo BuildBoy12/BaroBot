@@ -56,7 +56,10 @@ public class MessageLoggingService
 
     private static async Task<List<(string Name, string Url)>> SetupAttachments(IMessage message, SocketGuildChannel channel)
     {
-        try
+        return new List<(string Name, string Url)>();
+
+        // Temporarily Disabled
+        /* try
         {
             const string fileServerPath = "/fileserver/attachments";
 
@@ -88,7 +91,7 @@ public class MessageLoggingService
         {
             Log.Error(e);
             return new List<(string Name, string Url)>();
-        }
+        } */
     }
 
     private async Task OnMessageDeleted(Cacheable<IMessage, ulong> message, Cacheable<IMessageChannel, ulong> channel)
@@ -97,6 +100,11 @@ public class MessageLoggingService
             return;
 
         IMessage deletedMessage = await message.GetOrDownloadAsync();
+
+        // TODO: Remove when attachment storage is updated
+        if (string.IsNullOrEmpty(deletedMessage.Content))
+            return;
+
         StringBuilder messageBuilder = new StringBuilder();
         messageBuilder.Append("Author: ").AppendLine(deletedMessage.Author.Mention)
             .Append("Message: ").AppendLine(deletedMessage.Content);
