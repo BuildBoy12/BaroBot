@@ -20,6 +20,20 @@ public static class Extensions
     public static string Bold(this string str) => string.IsNullOrEmpty(str) ? string.Empty : $"**{str}**";
 
     /// <summary>
+    /// Formats a string to appear underlined on discord.
+    /// </summary>
+    /// <param name="str">The string to format.</param>
+    /// <returns>The formatted string.</returns>
+    public static string Underline(this string str) => string.IsNullOrEmpty(str) ? string.Empty : $"__{str}__";
+
+    /// <summary>
+    /// Formats a string to appear crossed out on discord.
+    /// </summary>
+    /// <param name="str">The string to format.</param>
+    /// <returns>The formatted string.</returns>
+    public static string Strikethrough(this string str) => string.IsNullOrEmpty(str) ? string.Empty : $"~~{str}~~";
+
+    /// <summary>
     /// Makes the first character in a string capitalized.
     /// </summary>
     /// <param name="input">The string to format.</param>
