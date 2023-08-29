@@ -14,11 +14,12 @@ using BaroBot.API;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
+using Microsoft.Extensions.Hosting;
 
 /// <summary>
 /// Handles the installation of slash commands.
 /// </summary>
-public class SlashCommandService
+public class SlashCommandService : IHostedService
 {
     private readonly IServiceProvider services;
     private readonly InteractionService interactionService;
@@ -37,11 +38,8 @@ public class SlashCommandService
         this.client = client;
     }
 
-    /// <summary>
-    /// Subscribes to all events required for slash commands.
-    /// </summary>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    public async Task InstallCommandsAsync()
+    /// <inheritdoc />
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
         foreach (KeyValuePair<Type, TypeConverter> typeConverter in GetTypeConverters())
             interactionService.AddTypeConverter(typeConverter.Key, typeConverter.Value);
@@ -54,6 +52,17 @@ public class SlashCommandService
         interactionService.SlashCommandExecuted += HandleSlashCommand;
         interactionService.ContextCommandExecuted += HandleContextCommand;
         interactionService.ComponentCommandExecuted += HandleComponentCommand;
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        client.InteractionCreated += HandleInteraction;
+        client.Connected += OnConnected;
+        interactionService.SlashCommandExecuted += HandleSlashCommand;
+        interactionService.ContextCommandExecuted += HandleContextCommand;
+        interactionService.ComponentCommandExecuted += HandleComponentCommand;
+        return Task.CompletedTask;
     }
 
     private static Dictionary<Type, TypeConverter> GetTypeConverters()

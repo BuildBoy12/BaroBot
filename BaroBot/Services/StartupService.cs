@@ -10,11 +10,12 @@ namespace BaroBot.Services;
 using BaroBot.API;
 using Discord;
 using Discord.WebSocket;
+using Microsoft.Extensions.Hosting;
 
 /// <summary>
 /// Handles the startup of the bot.
 /// </summary>
-public class StartupService
+public class StartupService : IHostedService
 {
     private readonly DiscordSocketClient discord;
 
@@ -27,11 +28,8 @@ public class StartupService
         this.discord = discord;
     }
 
-    /// <summary>
-    /// Handles the starting and login of the bot.
-    /// </summary>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    public async Task StartAsync()
+    /// <inheritdoc />
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
         string? token = Environment.GetEnvironmentVariable("BAROBOT_DISCORD_TOKEN");
         if (string.IsNullOrEmpty(token))
@@ -46,7 +44,7 @@ public class StartupService
         }
         catch (Exception e)
         {
-            Log.Error($"An exception has occured when logging into discord:\n{e}");
+            Log.Error($"An exception has occured while validating the discord bot token:\n{e}");
             return;
         }
 
@@ -54,6 +52,13 @@ public class StartupService
 
         await discord.LoginAsync(TokenType.Bot, token);
         await discord.StartAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        discord.Ready -= OnReady;
+        await discord.StopAsync();
     }
 
     private Task OnReady()

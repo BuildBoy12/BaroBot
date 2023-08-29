@@ -32,6 +32,7 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
     /// Handles execution of the ip command.
     /// </summary>
     /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    [RequireContext(ContextType.Guild)]
     [SlashCommand("ip", "Retrieves the ip for the game server of the category")]
     public async Task Execute()
     {

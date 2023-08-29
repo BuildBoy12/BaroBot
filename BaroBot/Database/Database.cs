@@ -14,14 +14,12 @@ using BaroBot.Database.API;
 using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
 using NHibernate;
-using NHibernate.Tool.hbm2ddl;
 
 /// <summary>
 /// Represents the database for persistence.
 /// </summary>
 public class Database
 {
-
     private readonly ISession _session = null!;
 
     /// <summary>
@@ -159,10 +157,10 @@ public class Database
 
     private static ISession OpenSession(string connectionString)
     {
+        // .ExposeConfiguration(configuration => new SchemaExport(configuration).Execute(false, true, false))
         ISessionFactory sessionFactory = Fluently.Configure()
             .Database(MySQLConfiguration.Standard.ConnectionString(connectionString))
             .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
-            // .ExposeConfiguration(configuration => new SchemaExport(configuration).Execute(false, true, false))
             .BuildSessionFactory();
 
         return sessionFactory.OpenSession();
@@ -170,7 +168,7 @@ public class Database
 
     private void RunTransaction(Action<ISession> action)
     {
-        using var transaction = _session.BeginTransaction();
+        using ITransaction? transaction = _session.BeginTransaction();
         try
         {
             action(_session);

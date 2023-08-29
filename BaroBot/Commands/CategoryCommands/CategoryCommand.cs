@@ -16,7 +16,7 @@ using Discord.WebSocket;
 /// <summary>
 /// Contains commands related to managing categories.
 /// </summary>
-[EnabledInDm(false)]
+[RequireContext(ContextType.Guild)]
 [Group("category", "Commands related to managing categories")]
 public partial class CategoryCommand : InteractionModuleBase<SocketInteractionContext>
 {

@@ -11,23 +11,18 @@ using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
+using Lavalink4NET.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
-ServiceCollection services = new ServiceCollection();
-if (!ConfigureServices(services))
-    return;
-
-ServiceProvider provider = services.BuildServiceProvider();
-provider.GetRequiredService<MessageLoggingService>();
-provider.GetRequiredService<RentGeneratorService>();
-await provider.GetRequiredService<SlashCommandService>().InstallCommandsAsync();
-await provider.GetRequiredService<StartupService>().StartAsync();
+ServiceCollection services = new();
+if (ConfigureServices(services))
+    services.BuildServiceProvider();
 
 await Task.Delay(-1);
 
 bool ConfigureServices(ServiceCollection serviceCollection)
 {
-    DiscordSocketClient client = new DiscordSocketClient(new DiscordSocketConfig
+    DiscordSocketClient client = new(new DiscordSocketConfig
     {
         LogLevel = LogSeverity.Verbose,
         MessageCacheSize = 1000,
@@ -41,10 +36,12 @@ bool ConfigureServices(ServiceCollection serviceCollection)
         serviceCollection.AddSingleton(client)
             .AddSingleton(new InteractionService(client))
             .AddSingleton<Database>()
-            .AddSingleton<MessageLoggingService>()
-            .AddSingleton<RentGeneratorService>()
-            .AddSingleton<SlashCommandService>()
-            .AddSingleton<StartupService>();
+            .AddHostedService<MessageLoggingService>()
+            .AddHostedService<RentGeneratorService>()
+            .AddHostedService<SlashCommandService>()
+            .AddHostedService<StartupService>();
+
+        services.AddLavalink();
     }
     catch (Exception e)
     {

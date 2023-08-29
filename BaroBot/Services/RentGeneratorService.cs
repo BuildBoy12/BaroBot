@@ -13,11 +13,12 @@ using BaroBot.Database.Domain;
 using Discord;
 using Discord.Rest;
 using Discord.WebSocket;
+using Microsoft.Extensions.Hosting;
 
 /// <summary>
 /// Manages channel renting.
 /// </summary>
-public class RentGeneratorService
+public class RentGeneratorService : IHostedService
 {
     private static readonly OverwritePermissions DefaultPermissions = new(
         viewChannel: PermValue.Allow,
@@ -41,10 +42,26 @@ public class RentGeneratorService
     {
         this.client = client;
         this.database = database;
+    }
+
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
         client.Ready += OnReady;
         client.UserVoiceStateUpdated += OnUserVoiceStateUpdated;
         client.ChannelDestroyed += OnChannelDestroyed;
         client.ChannelUpdated += ChannelUpdated;
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        client.Ready -= OnReady;
+        client.UserVoiceStateUpdated -= OnUserVoiceStateUpdated;
+        client.ChannelDestroyed -= OnChannelDestroyed;
+        client.ChannelUpdated -= ChannelUpdated;
+        return Task.CompletedTask;
     }
 
     /// <summary>

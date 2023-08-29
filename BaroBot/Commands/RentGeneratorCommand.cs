@@ -33,8 +33,8 @@ public class RentGeneratorCommand : InteractionModuleBase<SocketInteractionConte
     /// </summary>
     /// <param name="name">The name of the channel renter.</param>
     /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    [RequireContext(ContextType.Guild)]
     [SlashCommand("makegenerator", "Makes a new voice channel generator")]
-    [EnabledInDm(false)]
     public async Task Execute([Summary("name", "The name of the rent generator")] string name)
     {
         RestVoiceChannel restVoiceChannel = await Context.Guild.CreateVoiceChannelAsync(name);

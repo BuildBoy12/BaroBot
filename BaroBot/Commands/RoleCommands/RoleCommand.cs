@@ -16,7 +16,7 @@ using Discord.WebSocket;
 /// <summary>
 /// Contains commands related to managing self-roles.
 /// </summary>
-[EnabledInDm(false)]
+[RequireContext(ContextType.Guild)]
 [Group("role", "Commands related to managing self-roles")]
 public partial class RoleCommand : InteractionModuleBase<SocketInteractionContext>
 {
