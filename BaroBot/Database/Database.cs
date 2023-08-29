@@ -14,6 +14,7 @@ using BaroBot.Database.API;
 using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
 using NHibernate;
+using NHibernate.Tool.hbm2ddl;
 
 /// <summary>
 /// Represents the database for persistence.
@@ -161,6 +162,7 @@ public class Database
         ISessionFactory sessionFactory = Fluently.Configure()
             .Database(MySQLConfiguration.Standard.ConnectionString(connectionString))
             .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
+            .ExposeConfiguration(configuration => new SchemaExport(configuration).Execute(false, true, false))
             .BuildSessionFactory();
 
         return sessionFactory.OpenSession();
