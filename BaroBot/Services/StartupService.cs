@@ -10,12 +10,11 @@ namespace BaroBot.Services;
 using BaroBot.API;
 using Discord;
 using Discord.WebSocket;
-using Microsoft.Extensions.Hosting;
 
 /// <summary>
 /// Handles the startup of the bot.
 /// </summary>
-public class StartupService : IHostedService
+public class StartupService
 {
     private readonly DiscordSocketClient discord;
 
@@ -28,8 +27,10 @@ public class StartupService : IHostedService
         this.discord = discord;
     }
 
-    /// <inheritdoc />
-    public async Task StartAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Starts the bot asynchronously.
+    /// </summary>
+    public async Task StartAsync()
     {
         string? token = Environment.GetEnvironmentVariable("BAROBOT_DISCORD_TOKEN");
         if (string.IsNullOrEmpty(token))
@@ -53,13 +54,6 @@ public class StartupService : IHostedService
         await discord.LoginAsync(TokenType.Bot, token);
         await discord.StartAsync();
         Log.Info("Starting bot...");
-    }
-
-    /// <inheritdoc />
-    public async Task StopAsync(CancellationToken cancellationToken)
-    {
-        discord.Ready -= OnReady;
-        await discord.StopAsync();
     }
 
     private Task OnReady()

@@ -15,8 +15,14 @@ using Lavalink4NET.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 ServiceCollection services = new();
-if (ConfigureServices(services))
-    services.BuildServiceProvider();
+if (!ConfigureServices(services))
+    return;
+
+ServiceProvider provider = services.BuildServiceProvider();
+provider.GetRequiredService<MessageLoggingService>();
+provider.GetRequiredService<RentGeneratorService>();
+await provider.GetRequiredService<SlashCommandService>().StartAsync();
+await provider.GetRequiredService<StartupService>().StartAsync();
 
 await Task.Delay(-1);
 
@@ -37,10 +43,10 @@ bool ConfigureServices(ServiceCollection serviceCollection)
         serviceCollection.AddSingleton(client)
             .AddSingleton(new InteractionService(client))
             .AddSingleton<Database>()
-            .AddHostedService<MessageLoggingService>()
-            .AddHostedService<RentGeneratorService>()
-            .AddHostedService<SlashCommandService>()
-            .AddHostedService<StartupService>();
+            .AddSingleton<MessageLoggingService>()
+            .AddSingleton<RentGeneratorService>()
+            .AddSingleton<SlashCommandService>()
+            .AddSingleton<StartupService>();
 
         services.AddLavalink();
     }
