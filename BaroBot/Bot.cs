@@ -22,6 +22,7 @@ await Task.Delay(-1);
 
 bool ConfigureServices(ServiceCollection serviceCollection)
 {
+    Log.Info("Configuring services");
     DiscordSocketClient client = new(new DiscordSocketConfig
     {
         LogLevel = LogSeverity.Verbose,
@@ -49,5 +50,6 @@ bool ConfigureServices(ServiceCollection serviceCollection)
         return false;
     }
 
+    Log.Info("Services configured!");
     return true;
 }

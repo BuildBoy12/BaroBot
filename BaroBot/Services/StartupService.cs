@@ -52,6 +52,7 @@ public class StartupService : IHostedService
 
         await discord.LoginAsync(TokenType.Bot, token);
         await discord.StartAsync();
+        Log.Info("Starting bot...");
     }
 
     /// <inheritdoc />
