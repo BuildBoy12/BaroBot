@@ -153,7 +153,7 @@ public class RentGeneratorService
             ? guildConfig.RentNames[random.Next(guildConfig.RentNames.Count)]
             : "{0}'s Channel";
 
-        string formattedName = string.Format(name, guildUser.Nickname ?? guildUser.DisplayName);
+        string formattedName = string.Format(name, guildUser.DisplayName);
 
         RestVoiceChannel rentedVoiceChannel = await guild.CreateVoiceChannelAsync(formattedName, channel =>
         {
@@ -162,8 +162,8 @@ public class RentGeneratorService
             channel.PermissionOverwrites = voiceChannel.PermissionOverwrites.ToList();
         });
 
-        await rentedVoiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
         await guildUser.ModifyAsync(properties => properties.Channel = rentedVoiceChannel);
+        await rentedVoiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
         database.Save(new RentedChannel(rentedVoiceChannel, socketUser));
     }
 }
