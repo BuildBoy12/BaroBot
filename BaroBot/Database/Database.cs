@@ -158,11 +158,18 @@ public class Database
 
     private static ISession OpenSession(string connectionString)
     {
-        // .ExposeConfiguration(configuration => new SchemaExport(configuration).Execute(false, true, false))
+        string? setup = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_SETUP");
         ISessionFactory sessionFactory = Fluently.Configure()
             .Database(MySQLConfiguration.Standard.ConnectionString(connectionString))
             .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
-            .ExposeConfiguration(configuration => new SchemaExport(configuration).Execute(false, true, false))
+            .ExposeConfiguration(configuration =>
+            {
+                if (!string.Equals("1", setup))
+                {
+                    new SchemaExport(configuration).Execute(false, true, false);
+                    Environment.SetEnvironmentVariable("BAROBOT_DATABASE_SETUP", "1");
+                }
+            })
             .BuildSessionFactory();
 
         return sessionFactory.OpenSession();
