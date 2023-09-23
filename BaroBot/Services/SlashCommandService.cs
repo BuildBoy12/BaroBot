@@ -20,9 +20,9 @@ using Discord.WebSocket;
 /// </summary>
 public class SlashCommandService
 {
-    private readonly IServiceProvider services;
-    private readonly InteractionService interactionService;
-    private readonly DiscordSocketClient client;
+    private readonly IServiceProvider _services;
+    private readonly InteractionService _interactionService;
+    private readonly DiscordSocketClient _client;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SlashCommandService"/> class.
@@ -32,28 +32,28 @@ public class SlashCommandService
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     public SlashCommandService(IServiceProvider services, InteractionService interactionService, DiscordSocketClient client)
     {
-        this.services = services;
-        this.interactionService = interactionService;
-        this.client = client;
+        _services = services;
+        _interactionService = interactionService;
+        _client = client;
     }
 
     /// <summary>
-    /// Subscribes to all events required for slash commands.
+    /// Starts the command handling service.
     /// </summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    public async Task InstallCommandsAsync()
+    public async Task StartAsync()
     {
         foreach (KeyValuePair<Type, TypeConverter> typeConverter in GetTypeConverters())
-            interactionService.AddTypeConverter(typeConverter.Key, typeConverter.Value);
+            _interactionService.AddTypeConverter(typeConverter.Key, typeConverter.Value);
 
-        IEnumerable<ModuleInfo> registeredModules = await interactionService.AddModulesAsync(Assembly.GetExecutingAssembly(), services);
+        IEnumerable<ModuleInfo> registeredModules = await _interactionService.AddModulesAsync(Assembly.GetExecutingAssembly(), _services);
         Log.Info($"Registered {registeredModules.Count()} interaction modules");
 
-        client.InteractionCreated += HandleInteraction;
-        client.Connected += OnConnected;
-        interactionService.SlashCommandExecuted += HandleSlashCommand;
-        interactionService.ContextCommandExecuted += HandleContextCommand;
-        interactionService.ComponentCommandExecuted += HandleComponentCommand;
+        _client.InteractionCreated += HandleInteraction;
+        _client.Connected += OnConnected;
+        _interactionService.SlashCommandExecuted += HandleSlashCommand;
+        _interactionService.ContextCommandExecuted += HandleContextCommand;
+        _interactionService.ComponentCommandExecuted += HandleComponentCommand;
     }
 
     private static Dictionary<Type, TypeConverter> GetTypeConverters()
@@ -72,8 +72,8 @@ public class SlashCommandService
     {
         try
         {
-            SocketInteractionContext context = new(client, interaction);
-            await interactionService.ExecuteCommandAsync(context, services);
+            SocketInteractionContext context = new(_client, interaction);
+            await _interactionService.ExecuteCommandAsync(context, _services);
         }
         catch (Exception e)
         {
@@ -85,8 +85,8 @@ public class SlashCommandService
 
     private async Task OnConnected()
     {
-        await interactionService.RegisterCommandsGloballyAsync();
-        Log.Info($"Registered {interactionService.SlashCommands.Count} slash commands");
+        await _interactionService.RegisterCommandsGloballyAsync();
+        Log.Info($"Registered {_interactionService.SlashCommands.Count} slash commands");
     }
 
     private async Task HandleServiceError(IInteractionContext context, IResult result)

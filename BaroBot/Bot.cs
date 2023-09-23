@@ -13,21 +13,22 @@ using Discord.Interactions;
 using Discord.WebSocket;
 using Microsoft.Extensions.DependencyInjection;
 
-ServiceCollection services = new ServiceCollection();
+ServiceCollection services = new();
 if (!ConfigureServices(services))
     return;
 
 ServiceProvider provider = services.BuildServiceProvider();
 provider.GetRequiredService<MessageLoggingService>();
 provider.GetRequiredService<RentGeneratorService>();
-await provider.GetRequiredService<SlashCommandService>().InstallCommandsAsync();
+await provider.GetRequiredService<SlashCommandService>().StartAsync();
 await provider.GetRequiredService<StartupService>().StartAsync();
 
 await Task.Delay(-1);
 
 bool ConfigureServices(ServiceCollection serviceCollection)
 {
-    DiscordSocketClient client = new DiscordSocketClient(new DiscordSocketConfig
+    Log.Info("Configuring services");
+    DiscordSocketClient client = new(new DiscordSocketConfig
     {
         LogLevel = LogSeverity.Verbose,
         MessageCacheSize = 1000,
@@ -52,5 +53,6 @@ bool ConfigureServices(ServiceCollection serviceCollection)
         return false;
     }
 
+    Log.Info("Services configured!");
     return true;
 }

@@ -17,8 +17,8 @@ using Discord.Rest;
 /// </summary>
 public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Dictionary<IApplicationCommand, Embed> cachedEmbeds = new();
-    private List<RestGlobalCommand>? commands;
+    private readonly Dictionary<IApplicationCommand, Embed> _cachedEmbeds = new();
+    private List<RestGlobalCommand>? _commands;
 
     /// <summary>
     /// Handles execution of the help command.
@@ -30,29 +30,29 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
     {
         await DeferAsync();
 
-        commands ??= await GenerateCommandCache();
+        _commands ??= await GenerateCommandCache();
         if (string.IsNullOrEmpty(commandName))
         {
             await FollowupAsync(embed: new EmbedBuilder()
                 .WithTitle("Available Commands")
-                .WithDescription(string.Join(Environment.NewLine, commands.Select(command => $"{command.Name.Bold()} - {command.Description}")))
+                .WithDescription(string.Join(Environment.NewLine, _commands.Select(command => $"{command.Name.Bold()} - {command.Description}")))
                 .WithColor(Color.DarkRed)
                 .Build());
 
             return;
         }
 
-        IApplicationCommand? command = commands.FirstOrDefault(command => string.Equals(command.Name, commandName, StringComparison.OrdinalIgnoreCase));
+        IApplicationCommand? command = _commands.FirstOrDefault(command => string.Equals(command.Name, commandName, StringComparison.OrdinalIgnoreCase));
         if (command is null)
         {
             await FollowupAsync("Could not find the specified command.");
             return;
         }
 
-        if (!cachedEmbeds.TryGetValue(command, out Embed? embed))
+        if (!_cachedEmbeds.TryGetValue(command, out Embed? embed))
         {
             embed = BuildHelpForCommand(command);
-            cachedEmbeds.Add(command, embed);
+            _cachedEmbeds.Add(command, embed);
         }
 
         await FollowupAsync(embed: embed);

@@ -17,7 +17,7 @@ using Discord.WebSocket;
 /// </summary>
 public class IpCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Database database;
+    private readonly Database _database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IpCommand"/> class.
@@ -25,13 +25,14 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
     /// <param name="database">An instance of the <see cref="Database"/> class.</param>
     public IpCommand(Database database)
     {
-        this.database = database;
+        _database = database;
     }
 
     /// <summary>
     /// Handles execution of the ip command.
     /// </summary>
     /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    [RequireContext(ContextType.Guild)]
     [SlashCommand("ip", "Retrieves the ip for the game server of the category")]
     public async Task Execute()
     {
@@ -48,7 +49,7 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
             return;
         }
 
-        Category? category = database.FetchOne<Category>(category => category.CategoryId == categoryChannel.Id && category.GuildId == Context.Guild.Id);
+        Category? category = _database.FetchOne<Category>(category => category.CategoryId == categoryChannel.Id && category.GuildId == Context.Guild.Id);
         if (category is null)
         {
             await RespondAsync("Unable to locate the target category.");

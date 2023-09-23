@@ -16,7 +16,7 @@ using Discord.WebSocket;
 /// </summary>
 public class StartupService
 {
-    private readonly DiscordSocketClient discord;
+    private readonly DiscordSocketClient _discord;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StartupService"/> class.
@@ -24,11 +24,11 @@ public class StartupService
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     public StartupService(DiscordSocketClient discord)
     {
-        this.discord = discord;
+        _discord = discord;
     }
 
     /// <summary>
-    /// Handles the starting and login of the bot.
+    /// Starts the bot asynchronously.
     /// </summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     public async Task StartAsync()
@@ -46,19 +46,20 @@ public class StartupService
         }
         catch (Exception e)
         {
-            Log.Error($"An exception has occured when logging into discord:\n{e}");
+            Log.Error($"An exception has occured while validating the discord bot token:\n{e}");
             return;
         }
 
-        discord.Ready += OnReady;
+        _discord.Ready += OnReady;
 
-        await discord.LoginAsync(TokenType.Bot, token);
-        await discord.StartAsync();
+        await _discord.LoginAsync(TokenType.Bot, token);
+        await _discord.StartAsync();
+        Log.Info("Starting bot...");
     }
 
     private Task OnReady()
     {
-        Log.Info($"Logged in as {discord.CurrentUser.Username}");
+        Log.Info($"Logged in as {_discord.CurrentUser.Username}");
         return Task.CompletedTask;
     }
 }

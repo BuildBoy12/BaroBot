@@ -19,8 +19,8 @@ using Discord.WebSocket;
 /// </summary>
 public class MessageLoggingService
 {
-    private readonly Dictionary<ulong, ITextChannel> channelCache = new();
-    private readonly Database database;
+    private readonly Dictionary<ulong, ITextChannel> _channelCache = new();
+    private readonly Database _database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageLoggingService"/> class.
@@ -29,7 +29,8 @@ public class MessageLoggingService
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     public MessageLoggingService(Database database, DiscordSocketClient discord)
     {
-        this.database = database;
+        _database = database;
+
         discord.MessageDeleted += OnMessageDeleted;
         discord.MessageUpdated += OnMessageUpdated;
     }
@@ -90,24 +91,24 @@ public class MessageLoggingService
 
     private ITextChannel? GetChannel(SocketGuild guild)
     {
-        GuildConfig? config = database.FetchOne<GuildConfig>(config => config.GuildId == guild.Id);
+        GuildConfig? config = _database.FetchOne<GuildConfig>(config => config.GuildId == guild.Id);
         if (config is null)
         {
             config = new GuildConfig(guild);
-            database.Save(config);
+            _database.Save(config);
         }
 
         if (config.LogChannelId == 0)
             return null;
 
-        if (channelCache.TryGetValue(guild.Id, out ITextChannel? textChannel) &&
+        if (_channelCache.TryGetValue(guild.Id, out ITextChannel? textChannel) &&
             textChannel.Id == config.LogChannelId)
             return textChannel;
 
         if (guild.GetChannel(config.LogChannelId) is not SocketTextChannel channel)
             return null;
 
-        channelCache[guild.Id] = channel;
+        _channelCache[guild.Id] = channel;
         return channel;
     }
 }

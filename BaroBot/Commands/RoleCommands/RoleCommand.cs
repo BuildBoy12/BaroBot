@@ -16,11 +16,11 @@ using Discord.WebSocket;
 /// <summary>
 /// Contains commands related to managing self-roles.
 /// </summary>
-[EnabledInDm(false)]
+[RequireContext(ContextType.Guild)]
 [Group("role", "Commands related to managing self-roles")]
 public partial class RoleCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Database database;
+    private readonly Database _database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RoleCommand"/> class.
@@ -28,12 +28,12 @@ public partial class RoleCommand : InteractionModuleBase<SocketInteractionContex
     /// <param name="database">An instance of the <see cref="Database"/> class.</param>
     public RoleCommand(Database database)
     {
-        this.database = database;
+        _database = database;
     }
 
     private Embed? AvailableRoles(SocketUser user)
     {
-        IEnumerable<Category> categories = database.Fetch<Category>(category => category.GuildId == Context.Guild.Id);
+        IEnumerable<Category> categories = _database.Fetch<Category>(category => category.GuildId == Context.Guild.Id);
         if (!categories.Any())
             return null;
 

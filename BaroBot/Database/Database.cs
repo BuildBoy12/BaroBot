@@ -11,6 +11,7 @@ namespace BaroBot.Database;
 using System.Reflection;
 using BaroBot.API;
 using BaroBot.Database.API;
+using Discord.WebSocket;
 using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
 using NHibernate;
@@ -21,14 +22,16 @@ using NHibernate.Tool.hbm2ddl;
 /// </summary>
 public class Database
 {
-
+    private readonly DiscordSocketClient _client;
     private readonly ISession _session = null!;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
     /// </summary>
-    public Database()
+    /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
+    public Database(DiscordSocketClient client)
     {
+        _client = client;
         if (!ValidateEnvironmentVariables(
                 out string? databaseIp,
                 out string? databasePort,
@@ -48,7 +51,11 @@ public class Database
     public void Delete<T>(T entity)
         where T : IDatabaseEntity
     {
-        RunTransaction(session => session.Delete(entity));
+        RunTransaction(session =>
+        {
+            entity.OnDelete(_client);
+            session.Delete(entity);
+        });
     }
 
     /// <inheritdoc cref="ISession.Query{T}()"/>
@@ -162,7 +169,7 @@ public class Database
         ISessionFactory sessionFactory = Fluently.Configure()
             .Database(MySQLConfiguration.Standard.ConnectionString(connectionString))
             .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
-            // .ExposeConfiguration(configuration => new SchemaExport(configuration).Execute(false, true, false))
+            .ExposeConfiguration(configuration => new SchemaUpdate(configuration).Execute(false, true))
             .BuildSessionFactory();
 
         return sessionFactory.OpenSession();
@@ -170,7 +177,7 @@ public class Database
 
     private void RunTransaction(Action<ISession> action)
     {
-        using var transaction = _session.BeginTransaction();
+        using ITransaction? transaction = _session.BeginTransaction();
         try
         {
             action(_session);
