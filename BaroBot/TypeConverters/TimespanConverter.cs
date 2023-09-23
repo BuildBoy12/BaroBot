@@ -16,34 +16,33 @@ using Discord.Interactions;
 /// </summary>
 public partial class TimeSpanConverter : TypeConverter<TimeSpan>
 {
-    private readonly Dictionary<string, Func<string, TimeSpan>> callback = new();
-
-    private readonly Regex regex = MyRegex();
+    private readonly Dictionary<string, Func<string, TimeSpan>> _callback = new();
+    private readonly Regex _regex = MyRegex();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TimeSpanConverter"/> class.
     /// </summary>
     public TimeSpanConverter()
     {
-        callback["second"] = Seconds;
-        callback["seconds"] = Seconds;
-        callback["sec"] = Seconds;
-        callback["s"] = Seconds;
-        callback["minute"] = Minutes;
-        callback["minutes"] = Minutes;
-        callback["min"] = Minutes;
-        callback["m"] = Minutes;
-        callback["hour"] = Hours;
-        callback["hours"] = Hours;
-        callback["h"] = Hours;
-        callback["day"] = Days;
-        callback["days"] = Days;
-        callback["d"] = Days;
-        callback["week"] = Weeks;
-        callback["weeks"] = Weeks;
-        callback["w"] = Weeks;
-        callback["month"] = Months;
-        callback["months"] = Months;
+        _callback["second"] = Seconds;
+        _callback["seconds"] = Seconds;
+        _callback["sec"] = Seconds;
+        _callback["s"] = Seconds;
+        _callback["minute"] = Minutes;
+        _callback["minutes"] = Minutes;
+        _callback["min"] = Minutes;
+        _callback["m"] = Minutes;
+        _callback["hour"] = Hours;
+        _callback["hours"] = Hours;
+        _callback["h"] = Hours;
+        _callback["day"] = Days;
+        _callback["days"] = Days;
+        _callback["d"] = Days;
+        _callback["week"] = Weeks;
+        _callback["weeks"] = Weeks;
+        _callback["w"] = Weeks;
+        _callback["month"] = Months;
+        _callback["months"] = Months;
     }
 
     /// <inheritdoc />
@@ -57,12 +56,12 @@ public partial class TimeSpanConverter : TypeConverter<TimeSpan>
         if (!TimeSpan.TryParse(@string, out TimeSpan span))
         {
             @string = @string.ToLower().Trim();
-            MatchCollection matches = regex.Matches(@string);
+            MatchCollection matches = _regex.Matches(@string);
             if (matches.Any())
             {
                 foreach (Match match in matches)
                 {
-                    if (callback.TryGetValue(match.Groups[2].Value, out Func<string, TimeSpan>? result))
+                    if (_callback.TryGetValue(match.Groups[2].Value, out Func<string, TimeSpan>? result))
                         span += result(match.Groups[1].Value);
                 }
             }

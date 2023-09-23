@@ -11,6 +11,7 @@ namespace BaroBot.Database;
 using System.Reflection;
 using BaroBot.API;
 using BaroBot.Database.API;
+using Discord.WebSocket;
 using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
 using NHibernate;
@@ -21,13 +22,16 @@ using NHibernate.Tool.hbm2ddl;
 /// </summary>
 public class Database
 {
+    private readonly DiscordSocketClient _client;
     private readonly ISession _session = null!;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Database"/> class.
     /// </summary>
-    public Database()
+    /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
+    public Database(DiscordSocketClient client)
     {
+        _client = client;
         if (!ValidateEnvironmentVariables(
                 out string? databaseIp,
                 out string? databasePort,

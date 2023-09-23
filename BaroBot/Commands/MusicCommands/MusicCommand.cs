@@ -21,7 +21,7 @@ using Lavalink4NET.Players.Vote;
 [RequireContext(ContextType.Guild)]
 public partial class MusicCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly IAudioService audioService;
+    private readonly IAudioService _audioService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MusicCommand"/> class.
@@ -29,7 +29,7 @@ public partial class MusicCommand : InteractionModuleBase<SocketInteractionConte
     /// <param name="audioService">The audio service.</param>
     public MusicCommand(IAudioService audioService)
     {
-        this.audioService = audioService;
+        _audioService = audioService;
     }
 
     /// <summary>
@@ -45,7 +45,7 @@ public partial class MusicCommand : InteractionModuleBase<SocketInteractionConte
     {
         PlayerRetrieveOptions retrieveOptions = new(connectToVoiceChannel ? PlayerChannelBehavior.Join : PlayerChannelBehavior.None);
 
-        PlayerResult<VoteLavalinkPlayer> result = await audioService.Players.RetrieveAsync(Context, PlayerFactory.Vote, retrieveOptions);
+        PlayerResult<VoteLavalinkPlayer> result = await _audioService.Players.RetrieveAsync(Context, PlayerFactory.Vote, retrieveOptions);
 
         if (result.IsSuccess)
             return result.Player;

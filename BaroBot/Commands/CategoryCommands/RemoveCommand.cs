@@ -30,13 +30,13 @@ public partial class CategoryCommand
             return;
         }
 
-        if (!await category.Delete(client))
+        if (!await category.Delete(_client))
         {
             await RespondAsync("An error occurred while deleting the category.");
             return;
         }
 
-        database.Delete(category);
+        _database.Delete(category);
         await RespondAsync($"Category '{category.Name}' removed!");
     }
 
@@ -57,13 +57,13 @@ public partial class CategoryCommand
             return;
         }
 
-        if (!await category.Delete(client))
+        if (!await category.Delete(_client))
         {
             await RespondAsync("An error occurred while deleting the category.");
             return;
         }
 
-        database.Delete(category);
+        _database.Delete(category);
         await RespondAsync($"Category '{category.Name}' removed!");
     }
 }

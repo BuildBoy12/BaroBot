@@ -54,7 +54,7 @@ public partial class CategoryCommand
 
         category.Ip = ip;
         category.ResolveIpOnQuery = resolveOnQuery;
-        database.Upsert(category);
+        _database.Upsert(category);
         await RespondAsync($"Set {connectionString} as the connection to this categories server.", ephemeral: true);
     }
 

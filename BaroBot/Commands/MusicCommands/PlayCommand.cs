@@ -94,15 +94,15 @@ public partial class MusicCommand
     private async Task<LavalinkTrack?> QueryTrackAsync(string query, Service service)
     {
         if (service is not Service.None)
-            return await audioService.Tracks.LoadTrackAsync(query, GetModeFromService(service));
+            return await _audioService.Tracks.LoadTrackAsync(query, GetModeFromService(service));
 
         if (!UrlRegex().Match(query).Success || YoutubeRegex().Match(query).Success)
-            return await audioService.Tracks.LoadTrackAsync(query, TrackSearchMode.YouTube);
+            return await _audioService.Tracks.LoadTrackAsync(query, TrackSearchMode.YouTube);
 
         if (SpotifyRegex().Match(query).Success)
-            return await audioService.Tracks.LoadTrackAsync(query, TrackSearchMode.Spotify);
+            return await _audioService.Tracks.LoadTrackAsync(query, TrackSearchMode.Spotify);
 
-        return await audioService.Tracks.LoadTrackAsync(query, TrackSearchMode.SoundCloud);
+        return await _audioService.Tracks.LoadTrackAsync(query, TrackSearchMode.SoundCloud);
     }
 
     private TrackSearchMode GetModeFromService(Service service)

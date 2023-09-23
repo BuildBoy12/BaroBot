@@ -15,7 +15,7 @@ using Microsoft.Extensions.Hosting;
 /// </summary>
 public class MusicService : IHostedService
 {
-    private readonly IAudioService audioService;
+    private readonly IAudioService _audioService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MusicService"/> class.
@@ -23,7 +23,7 @@ public class MusicService : IHostedService
     /// <param name="audioService">The audio service.</param>
     public MusicService(IAudioService audioService)
     {
-        this.audioService = audioService;
+        _audioService = audioService;
     }
 
     /// <inheritdoc />

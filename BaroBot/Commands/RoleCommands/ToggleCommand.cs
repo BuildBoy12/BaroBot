@@ -28,7 +28,7 @@ public partial class RoleCommand
             return;
         }
 
-        Category? category = database.FetchOne<Category>(category => category.RoleId == role.Id && category.GuildId == Context.Guild.Id);
+        Category? category = _database.FetchOne<Category>(category => category.RoleId == role.Id && category.GuildId == Context.Guild.Id);
         if (category == null)
         {
             Embed? availableRoles = AvailableRoles(Context.User);

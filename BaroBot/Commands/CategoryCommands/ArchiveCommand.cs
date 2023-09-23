@@ -29,11 +29,11 @@ public partial class CategoryCommand
             return;
         }
 
-        GuildConfig? guildConfig = database.FetchOne<GuildConfig>(config => config.GuildId == Context.Guild.Id);
+        GuildConfig? guildConfig = _database.FetchOne<GuildConfig>(config => config.GuildId == Context.Guild.Id);
         if (guildConfig is null)
         {
             guildConfig = new GuildConfig(Context.Guild);
-            database.Save(guildConfig);
+            _database.Save(guildConfig);
         }
 
         if (guildConfig.ArchiveCategoryId == 0 ||
@@ -54,7 +54,7 @@ public partial class CategoryCommand
         if (role is not null)
             await role.DeleteAsync();
 
-        database.Delete(category);
+        _database.Delete(category);
         await RespondAsync($"Category {category.Name} has been archived.");
     }
 

@@ -20,8 +20,8 @@ using Discord.WebSocket;
 [Group("category", "Commands related to managing categories")]
 public partial class CategoryCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Database database;
-    private readonly DiscordSocketClient client;
+    private readonly Database _database;
+    private readonly DiscordSocketClient _client;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CategoryCommand"/> class.
@@ -30,25 +30,25 @@ public partial class CategoryCommand : InteractionModuleBase<SocketInteractionCo
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     public CategoryCommand(Database database, DiscordSocketClient client)
     {
-        this.database = database;
-        this.client = client;
+        _database = database;
+        _client = client;
     }
 
     private Category? GetCategory(SocketCategoryChannel categoryChannel, SocketGuild guild)
     {
-        return database.FetchOne<Category>(category =>
+        return _database.FetchOne<Category>(category =>
             category.CategoryId == categoryChannel.Id && category.GuildId == guild.Id);
     }
 
     private Category? GetCategory(string categoryName, SocketGuild guild)
     {
-        return database.FetchOne<Category>(category =>
+        return _database.FetchOne<Category>(category =>
             string.Equals(category.Name, categoryName, StringComparison.OrdinalIgnoreCase) && category.GuildId == guild.Id);
     }
 
     private Category? GetCategory(IRole role, SocketGuild guild)
     {
-        return database.FetchOne<Category>(category =>
+        return _database.FetchOne<Category>(category =>
             category.RoleId == role.Id && category.GuildId == guild.Id);
     }
 }
