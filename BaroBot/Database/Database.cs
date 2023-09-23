@@ -51,7 +51,11 @@ public class Database
     public void Delete<T>(T entity)
         where T : IDatabaseEntity
     {
-        RunTransaction(session => session.Delete(entity));
+        RunTransaction(session =>
+        {
+            entity.OnDelete(_client);
+            session.Delete(entity);
+        });
     }
 
     /// <inheritdoc cref="ISession.Query{T}()"/>
