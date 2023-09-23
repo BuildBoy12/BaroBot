@@ -29,10 +29,12 @@ public class Database
     /// Initializes a new instance of the <see cref="Database"/> class.
     /// </summary>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    public Database(DiscordSocketClient client)
+    /// <param name="environmentConfig">An instance of the <see cref="EnvironmentConfig"/>.</param>
+    public Database(DiscordSocketClient client, EnvironmentConfig environmentConfig)
     {
         _client = client;
-        if (!ValidateEnvironmentVariables(
+        if (!ValidateEnvironmentConfig(
+                environmentConfig,
                 out string? databaseIp,
                 out string? databasePort,
                 out string? databaseName,
@@ -118,7 +120,19 @@ public class Database
         RunTransaction(session => session.SaveOrUpdate(entity));
     }
 
-    private static bool ValidateEnvironmentVariables(
+    private static ISession OpenSession(string connectionString)
+    {
+        ISessionFactory sessionFactory = Fluently.Configure()
+            .Database(MySQLConfiguration.Standard.ConnectionString(connectionString))
+            .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
+            .ExposeConfiguration(configuration => new SchemaUpdate(configuration).Execute(false, true))
+            .BuildSessionFactory();
+
+        return sessionFactory.OpenSession();
+    }
+
+    private bool ValidateEnvironmentConfig(
+        EnvironmentConfig environmentConfig,
         out string? databaseIp,
         out string? databasePort,
         out string? databaseName,
@@ -126,11 +140,13 @@ public class Database
         out string? databaseUser)
     {
         bool validated = true;
-        databaseIp = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_IP");
-        databasePort = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_PORT");
-        databaseName = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_NAME");
-        databasePassword = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_PASSWORD");
-        databaseUser = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_USER");
+
+        databaseIp = environmentConfig.DatabaseIp;
+        databasePort = environmentConfig.DatabasePort;
+        databaseName = environmentConfig.DatabaseName;
+        databasePassword = environmentConfig.DatabasePassword;
+        databaseUser = environmentConfig.DatabaseUser;
+
         if (string.IsNullOrEmpty(databaseIp))
         {
             Log.Warn("Environment variable BAROBOT_DATABASE_IP is null, using localhost");
@@ -162,17 +178,6 @@ public class Database
         }
 
         return validated;
-    }
-
-    private static ISession OpenSession(string connectionString)
-    {
-        ISessionFactory sessionFactory = Fluently.Configure()
-            .Database(MySQLConfiguration.Standard.ConnectionString(connectionString))
-            .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
-            .ExposeConfiguration(configuration => new SchemaUpdate(configuration).Execute(false, true))
-            .BuildSessionFactory();
-
-        return sessionFactory.OpenSession();
     }
 
     private void RunTransaction(Action<ISession> action)

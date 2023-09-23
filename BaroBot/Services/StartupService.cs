@@ -10,31 +10,44 @@ namespace BaroBot.Services;
 using BaroBot.API;
 using Discord;
 using Discord.WebSocket;
+using Microsoft.Extensions.Hosting;
 
 /// <summary>
 /// Handles the startup of the bot.
 /// </summary>
-public class StartupService
+public class StartupService : IHostedService
 {
     private readonly DiscordSocketClient _discord;
+    private readonly EnvironmentConfig _environmentConfig;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StartupService"/> class.
     /// </summary>
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    public StartupService(DiscordSocketClient discord)
+    /// <param name="environmentConfig">An instance of the <see cref="EnvironmentConfig"/>.</param>
+    public StartupService(DiscordSocketClient discord, EnvironmentConfig environmentConfig)
     {
         _discord = discord;
+        _environmentConfig = environmentConfig;
     }
 
-    /// <summary>
-    /// Starts the bot asynchronously.
-    /// </summary>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    public async Task StartAsync()
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
     {
-        string? token = Environment.GetEnvironmentVariable("BAROBOT_DISCORD_TOKEN");
-        if (string.IsNullOrEmpty(token))
+        Task.Run(StartBotAsync, cancellationToken);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await _discord.StopAsync();
+        Log.Info("Stopped Bot Service");
+    }
+
+    private async Task StartBotAsync()
+    {
+        if (string.IsNullOrEmpty(_environmentConfig.DiscordToken))
         {
             Log.Error("Please provide your Discord token using the env variable BAROBOT_DISCORD_TOKEN");
             return;
@@ -42,7 +55,7 @@ public class StartupService
 
         try
         {
-            TokenUtils.ValidateToken(TokenType.Bot, token);
+            TokenUtils.ValidateToken(TokenType.Bot, _environmentConfig.DiscordToken);
         }
         catch (Exception e)
         {
@@ -52,9 +65,9 @@ public class StartupService
 
         _discord.Ready += OnReady;
 
-        await _discord.LoginAsync(TokenType.Bot, token);
-        await _discord.StartAsync();
         Log.Info("Starting bot...");
+        await _discord.LoginAsync(TokenType.Bot, _environmentConfig.DiscordToken);
+        await _discord.StartAsync();
     }
 
     private Task OnReady()
