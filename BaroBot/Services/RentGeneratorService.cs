@@ -50,7 +50,7 @@ public class RentGeneratorService
     /// <summary>
     /// Cleans up any generators that have been deleted.
     /// </summary>
-    private Task OnReady()
+    private async Task OnReady()
     {
         foreach (RentGenerator rentGenerator in database.Fetch<RentGenerator>())
         {
@@ -62,11 +62,15 @@ public class RentGeneratorService
         foreach (RentedChannel rentedChannel in database.Fetch<RentedChannel>())
         {
             SocketGuild? guild = client.GetGuild(rentedChannel.GuildId);
-            if (guild?.GetChannel(rentedChannel.ChannelId) is not SocketVoiceChannel channel || channel.ConnectedUsers.Count == 0)
+            if (guild?.GetChannel(rentedChannel.ChannelId) is not SocketVoiceChannel channel)
+            {
                 database.Delete(rentedChannel);
-        }
+                continue;
+            }
 
-        return Task.CompletedTask;
+            if (channel.ConnectedUsers.Count == 0)
+                await channel.DeleteAsync();
+        }
     }
 
     private async Task OnUserVoiceStateUpdated(SocketUser user, SocketVoiceState oldState, SocketVoiceState newState)
