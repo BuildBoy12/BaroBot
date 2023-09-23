@@ -14,11 +14,12 @@ using BaroBot.API;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
+using Microsoft.Extensions.Hosting;
 
 /// <summary>
 /// Handles the installation of slash commands.
 /// </summary>
-public class SlashCommandService
+public class SlashCommandService : IHostedService
 {
     private readonly IServiceProvider _services;
     private readonly InteractionService _interactionService;
@@ -37,11 +38,8 @@ public class SlashCommandService
         _client = client;
     }
 
-    /// <summary>
-    /// Starts the command handling service.
-    /// </summary>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    public async Task StartAsync()
+    /// <inheritdoc />
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
         foreach (KeyValuePair<Type, TypeConverter> typeConverter in GetTypeConverters())
             _interactionService.AddTypeConverter(typeConverter.Key, typeConverter.Value);
@@ -54,6 +52,21 @@ public class SlashCommandService
         _interactionService.SlashCommandExecuted += HandleSlashCommand;
         _interactionService.ContextCommandExecuted += HandleContextCommand;
         _interactionService.ComponentCommandExecuted += HandleComponentCommand;
+
+        Log.Info("Started Slash Command Service");
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _client.InteractionCreated -= HandleInteraction;
+        _client.Connected -= OnConnected;
+        _interactionService.SlashCommandExecuted -= HandleSlashCommand;
+        _interactionService.ContextCommandExecuted -= HandleContextCommand;
+        _interactionService.ComponentCommandExecuted -= HandleComponentCommand;
+
+        Log.Info("Stopped Slash Command Service");
+        return Task.CompletedTask;
     }
 
     private static Dictionary<Type, TypeConverter> GetTypeConverters()

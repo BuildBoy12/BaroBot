@@ -13,14 +13,16 @@ using BaroBot.Database;
 using BaroBot.Database.Domain;
 using Discord;
 using Discord.WebSocket;
+using Microsoft.Extensions.Hosting;
 
 /// <summary>
 /// Handles logging of edited or deleted discord messages.
 /// </summary>
-public class MessageLoggingService
+public class MessageLoggingService : IHostedService
 {
     private readonly Dictionary<ulong, ITextChannel> _channelCache = new();
     private readonly Database _database;
+    private readonly DiscordSocketClient _discord;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageLoggingService"/> class.
@@ -30,9 +32,27 @@ public class MessageLoggingService
     public MessageLoggingService(Database database, DiscordSocketClient discord)
     {
         _database = database;
+        _discord = discord;
+    }
 
-        discord.MessageDeleted += OnMessageDeleted;
-        discord.MessageUpdated += OnMessageUpdated;
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        _discord.MessageDeleted += OnMessageDeleted;
+        _discord.MessageUpdated += OnMessageUpdated;
+
+        Log.Info("Started MessageLogging Service");
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _discord.MessageDeleted -= OnMessageDeleted;
+        _discord.MessageUpdated -= OnMessageUpdated;
+
+        Log.Info("Stopped MessageLogging Service");
+        return Task.CompletedTask;
     }
 
     private async Task OnMessageDeleted(Cacheable<IMessage, ulong> message, Cacheable<IMessageChannel, ulong> channel)

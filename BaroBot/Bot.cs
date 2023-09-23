@@ -5,6 +5,7 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
+using BaroBot;
 using BaroBot.API;
 using BaroBot.Database;
 using BaroBot.Services;
@@ -12,22 +13,18 @@ using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
-ServiceCollection services = new();
-if (!ConfigureServices(services))
-    return;
+await Host.CreateDefaultBuilder(args)
+    .ConfigureServices((_, services) =>
+        ConfigureServices(services))
+    .Build()
+    .RunAsync();
 
-ServiceProvider provider = services.BuildServiceProvider();
-provider.GetRequiredService<MessageLoggingService>();
-provider.GetRequiredService<RentGeneratorService>();
-await provider.GetRequiredService<SlashCommandService>().StartAsync();
-await provider.GetRequiredService<StartupService>().StartAsync();
+return;
 
-await Task.Delay(-1);
-
-bool ConfigureServices(ServiceCollection serviceCollection)
+void ConfigureServices(IServiceCollection serviceCollection)
 {
-    Log.Info("Configuring services");
     DiscordSocketClient client = new(new DiscordSocketConfig
     {
         LogLevel = LogSeverity.Verbose,
@@ -41,18 +38,15 @@ bool ConfigureServices(ServiceCollection serviceCollection)
     {
         serviceCollection.AddSingleton(client)
             .AddSingleton(new InteractionService(client))
+            .AddSingleton<EnvironmentConfig>()
             .AddSingleton<Database>()
-            .AddSingleton<MessageLoggingService>()
-            .AddSingleton<RentGeneratorService>()
-            .AddSingleton<SlashCommandService>()
-            .AddSingleton<StartupService>();
+            .AddHostedService<MessageLoggingService>()
+            .AddHostedService<RentGeneratorService>()
+            .AddHostedService<SlashCommandService>()
+            .AddHostedService<StartupService>();
     }
     catch (Exception e)
     {
         Log.Error($"An error occured while initiating services!\n{e}");
-        return false;
     }
-
-    Log.Info("Services configured!");
-    return true;
 }
