@@ -11,7 +11,6 @@ using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
-using Lavalink4NET.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 ServiceCollection services = new();
@@ -47,8 +46,6 @@ bool ConfigureServices(ServiceCollection serviceCollection)
             .AddSingleton<RentGeneratorService>()
             .AddSingleton<SlashCommandService>()
             .AddSingleton<StartupService>();
-
-        services.AddLavalink();
     }
     catch (Exception e)
     {
