@@ -25,6 +25,7 @@ public class RentGeneratorService
         connect: PermValue.Allow,
         speak: PermValue.Allow,
         moveMembers: PermValue.Allow,
+        manageRoles: PermValue.Allow,
         stream: PermValue.Allow);
 
     private readonly Random _random = new();
@@ -123,12 +124,16 @@ public class RentGeneratorService
 
             if (permissionOverwrite.Permissions.DeafenMembers == PermValue.Allow ||
                 permissionOverwrite.Permissions.MentionEveryone == PermValue.Allow ||
-                permissionOverwrite.Permissions.MuteMembers == PermValue.Allow)
+                permissionOverwrite.Permissions.MuteMembers == PermValue.Allow ||
+                permissionOverwrite.Permissions.ManageWebhooks == PermValue.Allow ||
+                permissionOverwrite.Permissions.CreateInstantInvite == PermValue.Allow)
             {
                 await updatedVoiceChannel.AddPermissionOverwriteAsync(targetObject, permissions.Modify(
                     deafenMembers: PermValue.Inherit,
                     mentionEveryone: PermValue.Inherit,
-                    muteMembers: PermValue.Inherit));
+                    muteMembers: PermValue.Inherit,
+                    manageWebhooks: PermValue.Inherit,
+                    createInstantInvite: PermValue.Inherit));
             }
         }
     }
