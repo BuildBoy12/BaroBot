@@ -25,8 +25,7 @@ public class RentGeneratorService
         connect: PermValue.Allow,
         speak: PermValue.Allow,
         moveMembers: PermValue.Allow,
-        stream: PermValue.Allow,
-        manageRoles: PermValue.Allow);
+        stream: PermValue.Allow);
 
     private readonly Random random = new();
     private readonly DiscordSocketClient client;
