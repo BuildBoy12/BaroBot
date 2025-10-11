@@ -32,12 +32,14 @@ public class Category : IDatabaseEntity
     /// </summary>
     /// <param name="category">The created category.</param>
     /// <param name="role">The role correlated with the category.</param>
-    public Category(RestCategoryChannel category, RestRole role)
+    /// <param name="gameId">The id of the steam game.</param>
+    public Category(RestCategoryChannel category, RestRole role, int gameId)
     {
         Name = category.Name;
         GuildId = category.GuildId;
         CategoryId = category.Id;
         RoleId = role.Id;
+        GameId = gameId;
     }
 
     /// <summary>
@@ -45,12 +47,14 @@ public class Category : IDatabaseEntity
     /// </summary>
     /// <param name="category">The created category.</param>
     /// <param name="role">The role correlated with the category.</param>
-    public Category(SocketCategoryChannel category, IRole role)
+    /// /// <param name="gameId">The id of the steam game.</param>
+    public Category(SocketCategoryChannel category, IRole role, int gameId)
     {
         Name = category.Name;
         GuildId = category.Guild.Id;
         CategoryId = category.Id;
         RoleId = role.Id;
+        GameId = gameId;
     }
 
     /// <inheritdoc />
@@ -85,6 +89,11 @@ public class Category : IDatabaseEntity
     /// Gets or sets a value indicating whether the connection string should be resolved when queried with <see cref="RetrieveIpAsync"/>.
     /// </summary>
     public virtual bool ResolveIpOnQuery { get; set; }
+
+    /// <summary>
+    /// Gets or sets the related steam game id.
+    /// </summary>
+    public virtual int GameId { get; set; }
 
     /// <summary>
     /// Returns a connection string using the properties of the ip.

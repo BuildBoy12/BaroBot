@@ -9,6 +9,7 @@ namespace BaroBot.Commands.CategoryCommands;
 
 using BaroBot.Database;
 using BaroBot.Database.Domain;
+using BaroBot.Events;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
@@ -22,16 +23,19 @@ public partial class CategoryCommand : InteractionModuleBase<SocketInteractionCo
 {
     private readonly Database _database;
     private readonly DiscordSocketClient _client;
+    private readonly IEventDispatcher _dispatcher;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CategoryCommand"/> class.
     /// </summary>
     /// <param name="database">An instance of the <see cref="Database"/> class.</param>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    public CategoryCommand(Database database, DiscordSocketClient client)
+    /// <param name="eventDispatcher">An instance of the <see cref="IEventDispatcher"/>.</param>
+    public CategoryCommand(Database database, DiscordSocketClient client, IEventDispatcher eventDispatcher)
     {
         _database = database;
         _client = client;
+        _dispatcher = eventDispatcher;
     }
 
     private Category? GetCategory(SocketCategoryChannel categoryChannel, SocketGuild guild)

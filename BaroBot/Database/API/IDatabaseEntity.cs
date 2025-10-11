@@ -20,6 +20,14 @@ public interface IDatabaseEntity
     Guid Id { get; set; }
 
     /// <summary>
+    /// Defines what to execute when an entity is created.
+    /// </summary>
+    /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
+    public void OnCreate(DiscordSocketClient client)
+    {
+    }
+
+    /// <summary>
     /// Defines what to execute when an entity is deleted.
     /// </summary>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>

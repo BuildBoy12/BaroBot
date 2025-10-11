@@ -8,6 +8,7 @@
 namespace BaroBot.Commands.CategoryCommands;
 
 using BaroBot.Database.Domain;
+using BaroBot.Events.Events;
 using Discord;
 using Discord.Interactions;
 using Discord.Rest;
@@ -20,6 +21,7 @@ public partial class CategoryCommand
     /// <param name="name">The name of the category.</param>
     /// <param name="textChannel">The name of the text channel.</param>
     /// <param name="voiceChannel">The name of the voice channel.</param>
+    /// <param name="gameId">The id of the steam game this category is associated with.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [SlashCommand("create", "Creates a new category")]
     public async Task Create(
@@ -28,7 +30,9 @@ public partial class CategoryCommand
         [Summary("text-channel", "The name of the text channel")]
         string textChannel = "game-owners",
         [Summary("voice-channel", "The name of the voice channel")]
-        string voiceChannel = "Main Chat")
+        string voiceChannel = "Main Chat",
+        [Summary("game-id", "The ID of the steam game this category is associated with")]
+        int gameId = 0)
     {
         if (GetCategory(name, Context.Guild) != null)
         {
@@ -58,7 +62,10 @@ public partial class CategoryCommand
             };
         });
 
-        _database.Save(new Category(restCategory, restRole));
+        Category category = new Category(restCategory, restRole, gameId);
+        _database.Save(category);
+        await _dispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(category));
+
         await RespondAsync($"Category '{name}' created!");
     }
 }

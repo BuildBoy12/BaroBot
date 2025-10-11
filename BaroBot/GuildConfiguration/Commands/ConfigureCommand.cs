@@ -9,13 +9,14 @@ namespace BaroBot.GuildConfiguration.Commands;
 
 using BaroBot.Database;
 using BaroBot.Database.Domain;
+using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
 
 /// <summary>
 /// Contains commands relating to the configuration of a specific guilds preferences.
 /// </summary>
-[EnabledInDm(false)]
+[CommandContextType(InteractionContextType.Guild)]
 [Group("configure", "Commands related to configuring a guilds preferences")]
 public partial class ConfigureCommand : InteractionModuleBase<SocketInteractionContext>
 {

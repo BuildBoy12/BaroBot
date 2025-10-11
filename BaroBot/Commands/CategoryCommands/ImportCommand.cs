@@ -19,13 +19,16 @@ public partial class CategoryCommand
     /// </summary>
     /// <param name="socketCategory">The category to import.</param>
     /// <param name="role">The role to correlate with the category.</param>
+    /// <param name="gameId">The id of the steam game this category is associated with.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [SlashCommand("import", "Imports a preexisting category")]
     public async Task Import(
         [Summary("category", "The category to import")]
         SocketCategoryChannel socketCategory,
         [Summary("role", "The role to correlate with the category")]
-        IRole role)
+        IRole role,
+        [Summary("game-id", "The ID of the steam game this category is associated with")]
+        int gameId = 0)
     {
         Category? category = GetCategory(socketCategory, Context.Guild);
         if (category != null)
@@ -41,7 +44,7 @@ public partial class CategoryCommand
             return;
         }
 
-        _database.Save(new Category(socketCategory, role));
+        _database.Save(new Category(socketCategory, role, gameId));
         await RespondAsync($"Category '{socketCategory.Name}' imported!");
     }
 }

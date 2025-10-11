@@ -8,6 +8,7 @@
 using BaroBot;
 using BaroBot.API;
 using BaroBot.Database;
+using BaroBot.Events;
 using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
@@ -40,6 +41,7 @@ void ConfigureServices(IServiceCollection serviceCollection)
             .AddSingleton(new InteractionService(client))
             .AddSingleton<EnvironmentConfig>()
             .AddSingleton<Database>()
+            .AddSingleton<IEventDispatcher, EventDispatcher>()
             .AddHostedService<MessageLoggingService>()
             .AddHostedService<RentGeneratorService>()
             .AddHostedService<SlashCommandService>()

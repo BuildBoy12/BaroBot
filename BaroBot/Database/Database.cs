@@ -99,7 +99,11 @@ public class Database
     public void Save<T>(T entity)
         where T : IDatabaseEntity
     {
-        RunTransaction(session => session.Save(entity));
+        RunTransaction(session =>
+        {
+            entity.OnCreate(_client);
+            session.Save(entity);
+        });
     }
 
     /// <inheritdoc cref="ISession.Update(object)"/>
@@ -117,7 +121,11 @@ public class Database
     public void Upsert<T>(T entity)
         where T : IDatabaseEntity
     {
-        RunTransaction(session => session.SaveOrUpdate(entity));
+        var matchingEntity = FetchOne<T>(x => x.Id == entity.Id);
+        if (matchingEntity == null)
+            RunTransaction(session => session.Save(entity));
+        else
+            RunTransaction(session => session.Update(entity));
     }
 
     private static ISession OpenSession(string connectionString)
@@ -131,7 +139,7 @@ public class Database
         return sessionFactory.OpenSession();
     }
 
-    private bool ValidateEnvironmentConfig(
+    private static bool ValidateEnvironmentConfig(
         EnvironmentConfig environmentConfig,
         out string? databaseIp,
         out string? databasePort,

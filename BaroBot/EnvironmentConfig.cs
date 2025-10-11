@@ -41,4 +41,9 @@ public class EnvironmentConfig
     /// Gets the MySQL database user.
     /// </summary>
     public string? DatabaseUser { get; } = Environment.GetEnvironmentVariable("BAROBOT_DATABASE_USER");
+
+    /// <summary>
+    /// Gets the Steam API key.
+    /// </summary>
+    public string? SteamApiKey { get; } = Environment.GetEnvironmentVariable("BAROBOT_STEAM_API_KEY");
 }

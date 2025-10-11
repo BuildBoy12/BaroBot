@@ -1,0 +1,48 @@
+// -----------------------------------------------------------------------
+// <copyright file="LinkCommand.cs" company="Build">
+// Copyright (c) Build. All rights reserved.
+// Licensed under the MIT license.
+// </copyright>
+// -----------------------------------------------------------------------
+
+namespace BaroBot.Commands.SteamCommands;
+
+using BaroBot.Database.Domain;
+using Discord.Interactions;
+
+public partial class SteamCommand
+{
+    /// <summary>
+    /// Links a provided SteamID to a discord user.
+    /// </summary>
+    /// <param name="id">The SteamID64 or CustomURL of the Steam user.</param>
+    /// <param name="autoSync">A value indicating whether roles should be automatically added when new categories are created.</param>
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    [SlashCommand("link", "Creates the link with a given steam id. ")]
+    public async Task Link(
+        [Summary("id", "A SteamID64 or CustomURL")]
+        string id,
+        [Summary("auto-sync", "Enables automatic syncing to add roles when categories are created")]
+        bool autoSync = true)
+    {
+        List<int>? knownGames = await GetOwnedGamesAsync(id);
+        if (knownGames == null)
+        {
+            await RespondAsync("Unable to get owned games. This is likely due to a private profile, invalid Steam ID, or Steam API outage.");
+            return;
+        }
+
+        SteamLink? existingLink = _database.FetchOne<SteamLink>(x => x.UserId == Context.User.Id);
+        if (existingLink is not null)
+        {
+            existingLink.Update(id, knownGames, autoSync);
+            _database.Update(existingLink);
+            await RespondAsync("Successfully updated link!");
+            return;
+        }
+
+        SteamLink steamLink = new SteamLink(Context.User.Id, id, knownGames, autoSync);
+        _database.Save(steamLink);
+        await RespondAsync("Successfully created link!");
+    }
+}
