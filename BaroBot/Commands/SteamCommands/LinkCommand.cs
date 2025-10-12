@@ -35,7 +35,9 @@ public partial class SteamCommand
         SteamLink? existingLink = _database.FetchOne<SteamLink>(x => x.UserId == Context.User.Id);
         if (existingLink is not null)
         {
-            existingLink.Update(id, knownGames, autoSync);
+            existingLink.SteamId = id;
+            existingLink.KnownGames = knownGames;
+            existingLink.UpdateAutomatically = autoSync;
             _database.Update(existingLink);
             await RespondAsync("Successfully updated link!");
             return;

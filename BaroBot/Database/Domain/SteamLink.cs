@@ -58,17 +58,4 @@ public class SteamLink : IDatabaseEntity
     /// Gets or sets a value indicating whether roles will be added automatically when a new category is created.
     /// </summary>
     public virtual bool UpdateAutomatically { get; set; }
-
-    /// <summary>
-    /// Updates properties when an account is resynced.
-    /// </summary>
-    /// <param name="steamId"><see cref="SteamId"/>.</param>
-    /// <param name="knownGames"><see cref="KnownGames"/>.</param>
-    /// <param name="updateAutomatically"><see cref="UpdateAutomatically"/>.</param>
-    public virtual void Update(string steamId, List<int> knownGames, bool updateAutomatically)
-    {
-        SteamId = steamId;
-        KnownGames = knownGames;
-        UpdateAutomatically = updateAutomatically;
-    }
 }
