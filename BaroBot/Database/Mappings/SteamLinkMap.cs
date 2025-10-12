@@ -21,7 +21,7 @@ public class SteamLinkMap : ClassMap<SteamLink>
     public SteamLinkMap()
     {
         Id(steamLink => steamLink.Id);
-        Map(steamLink => steamLink.UserId).Not.Nullable();;
+        Map(steamLink => steamLink.UserId).Not.Nullable();
         Map(steamLink => steamLink.KnownGames);
         Map(steamLink => steamLink.UpdateAutomatically);
         Table(nameof(SteamLink));
