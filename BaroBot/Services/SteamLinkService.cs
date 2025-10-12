@@ -46,6 +46,7 @@ public class SteamLinkService : IHostedService
     public Task StartAsync(CancellationToken cancellationToken)
     {
         _dispatcher.CategoryCreated += OnCategoryCreated;
+        Log.Info("Started Steam Link Service");
         return Task.CompletedTask;
     }
 

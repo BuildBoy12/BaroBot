@@ -26,7 +26,7 @@ public partial class SteamCommand
         bool autoSync = true)
     {
         List<int>? knownGames = await GetOwnedGamesAsync(id);
-        if (knownGames == null)
+        if (knownGames is null)
         {
             await RespondAsync("Unable to get owned games. This is likely due to a private profile, invalid Steam ID, or Steam API outage.");
             return;

@@ -8,6 +8,7 @@
 namespace BaroBot.Commands.SteamCommands;
 
 using System.Text.Json;
+using BaroBot.API;
 using BaroBot.Database;
 using Discord.Interactions;
 using Discord.WebSocket;
@@ -41,42 +42,52 @@ public partial class SteamCommand : InteractionModuleBase<SocketInteractionConte
     {
         if (string.IsNullOrEmpty(_environmentConfig.SteamApiKey))
         {
+            Log.Error("Environment variable for steam api key not set");
             return null;
         }
 
-        string url =
-            $"https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?" +
-            $"key={_environmentConfig.SteamApiKey}&steamid={steamId}&include_appinfo=true&include_played_free_games=true";
-
-        HttpResponseMessage response = await Client.GetAsync(url);
-        response.EnsureSuccessStatusCode();
-
-        string json = await response.Content.ReadAsStringAsync();
-
-        using JsonDocument doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        if (!root.TryGetProperty("response", out JsonElement responseElem))
+        try
         {
-            Console.WriteLine("Unexpected API response.");
-            return null;
-        }
+            string url =
+                $"https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?" +
+                $"key={_environmentConfig.SteamApiKey}&steamid={steamId}&include_appinfo=true&include_played_free_games=true";
 
-        if (!responseElem.TryGetProperty("games", out JsonElement games))
-        {
-            Console.WriteLine("No games found (the profile may be private).");
-            return null;
-        }
+            HttpResponseMessage response = await Client.GetAsync(url);
+            response.EnsureSuccessStatusCode();
 
-        List<int> appIds = new List<int>();
-        foreach (JsonElement game in games.EnumerateArray())
-        {
-            if (game.TryGetProperty("appid", out JsonElement appid))
+            string json = await response.Content.ReadAsStringAsync();
+
+            using JsonDocument doc = JsonDocument.Parse(json);
+            JsonElement root = doc.RootElement;
+
+            if (!root.TryGetProperty("response", out JsonElement responseElem))
             {
-                appIds.Add(appid.GetInt32());
+                Console.WriteLine("Unexpected API response.");
+                return null;
             }
+
+            if (!responseElem.TryGetProperty("games", out JsonElement games))
+            {
+                Console.WriteLine("No games found (the profile may be private).");
+                return null;
+            }
+
+            List<int> appIds = new List<int>();
+            foreach (JsonElement game in games.EnumerateArray())
+            {
+                if (game.TryGetProperty("appid", out JsonElement appid))
+                {
+                    appIds.Add(appid.GetInt32());
+                }
+            }
+
+            return appIds;
+        }
+        catch (Exception e)
+        {
+            Log.Error("Error while grabbing owned games: " + e);
         }
 
-        return appIds;
+        return null;
     }
 }
