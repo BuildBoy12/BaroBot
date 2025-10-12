@@ -101,6 +101,21 @@ public class SteamLinkService : IHostedService
         return null;
     }
 
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        _dispatcher.CategoryCreated += OnCategoryCreated;
+        Log.Info("Started Steam Link Service");
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _dispatcher.CategoryCreated -= OnCategoryCreated;
+        return Task.CompletedTask;
+    }
+
     private static async Task<string?> ResolveVanityUrlAsync(string vanityName, string apiKey)
     {
         string url = $"https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key={apiKey}&vanityurl={vanityName}";
@@ -115,21 +130,6 @@ public class SteamLinkService : IHostedService
             return idElement.GetString();
 
         return null;
-    }
-
-    /// <inheritdoc />
-    public Task StartAsync(CancellationToken cancellationToken)
-    {
-        _dispatcher.CategoryCreated += OnCategoryCreated;
-        Log.Info("Started Steam Link Service");
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public Task StopAsync(CancellationToken cancellationToken)
-    {
-        _dispatcher.CategoryCreated -= OnCategoryCreated;
-        return Task.CompletedTask;
     }
 
     private async Task OnCategoryCreated(CategoryCreatedEvent ev)
