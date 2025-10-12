@@ -27,6 +27,7 @@ public class CategoryMap : ClassMap<Category>
         Map(category => category.RoleId);
         Map(category => category.Ip);
         Map(category => category.ResolveIpOnQuery);
+        Map(category => category.GameId);
         Table(nameof(Category));
     }
 }
