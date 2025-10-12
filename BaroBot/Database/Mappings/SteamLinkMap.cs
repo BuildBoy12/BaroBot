@@ -8,6 +8,7 @@
 namespace BaroBot.Database.Mappings;
 
 using BaroBot.Database.Domain;
+using BaroBot.Database.UserTypes;
 using FluentNHibernate.Mapping;
 
 /// <summary>
@@ -22,7 +23,10 @@ public class SteamLinkMap : ClassMap<SteamLink>
     {
         Id(steamLink => steamLink.Id);
         Map(steamLink => steamLink.UserId).Not.Nullable();
-        Map(steamLink => steamLink.KnownGames);
+        Map(x => x.KnownGames)
+            .CustomType<IntListJsonType>()
+            .CustomSqlType("TEXT");
+
         Map(steamLink => steamLink.UpdateAutomatically);
         Table(nameof(SteamLink));
     }
