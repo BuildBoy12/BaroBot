@@ -5,6 +5,8 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
+using BaroBot.API;
+
 namespace BaroBot.Commands.CategoryCommands;
 
 using BaroBot.Database.Domain;
@@ -63,6 +65,7 @@ public partial class CategoryCommand
             };
         });
 
+        Log.Warn(gameId);
         Category category = new Category(restCategory, restRole, gameId);
         await _database.SaveAsync(category);
         await _eventDispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(category));
