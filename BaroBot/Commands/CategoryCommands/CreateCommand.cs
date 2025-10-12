@@ -5,8 +5,6 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-using BaroBot.API;
-
 namespace BaroBot.Commands.CategoryCommands;
 
 using BaroBot.Database.Domain;
