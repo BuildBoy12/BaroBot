@@ -48,9 +48,16 @@ public partial class SteamCommand : InteractionModuleBase<SocketInteractionConte
 
         try
         {
+            string? id = long.TryParse(steamId, out _) ? steamId : await ResolveVanityUrlAsync(steamId);
+            if (string.IsNullOrEmpty(id))
+            {
+                await RespondAsync("Failed to resolve username to a SteamID. It may not exist.", ephemeral: true);
+                return null;
+            }
+
             string url =
                 $"https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?" +
-                $"key={_environmentConfig.SteamApiKey}&steamid={steamId}&include_appinfo=true&include_played_free_games=true";
+                $"key={_environmentConfig.SteamApiKey}&steamid={id}&include_appinfo=true&include_played_free_games=true";
 
             HttpResponseMessage response = await Client.GetAsync(url);
             response.EnsureSuccessStatusCode();
@@ -62,13 +69,13 @@ public partial class SteamCommand : InteractionModuleBase<SocketInteractionConte
 
             if (!root.TryGetProperty("response", out JsonElement responseElem))
             {
-                Console.WriteLine("Unexpected API response.");
+                Log.Error("Unexpected API response.");
                 return null;
             }
 
             if (!responseElem.TryGetProperty("games", out JsonElement games))
             {
-                Console.WriteLine("No games found (the profile may be private).");
+                Log.Error("No games found (the profile may be private).");
                 return null;
             }
 
@@ -87,6 +94,22 @@ public partial class SteamCommand : InteractionModuleBase<SocketInteractionConte
         {
             Log.Error("Error while grabbing owned games: " + e);
         }
+
+        return null;
+    }
+
+    private async Task<string?> ResolveVanityUrlAsync(string vanityName)
+    {
+        string url = $"https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key={_environmentConfig.SteamApiKey}&vanityurl={vanityName}";
+        HttpResponseMessage response = await Client.GetAsync(url);
+        response.EnsureSuccessStatusCode();
+
+        string json = await response.Content.ReadAsStringAsync();
+        using JsonDocument doc = JsonDocument.Parse(json);
+
+        JsonElement root = doc.RootElement.GetProperty("response");
+        if (root.TryGetProperty("steamid", out JsonElement idElement))
+            return idElement.GetString();
 
         return null;
     }
