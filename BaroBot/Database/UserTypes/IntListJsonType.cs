@@ -9,6 +9,7 @@ namespace BaroBot.Database.UserTypes;
 
 using System.Data.Common;
 using System.Text.Json;
+using BaroBot.API;
 using NHibernate;
 using NHibernate.Engine;
 using NHibernate.SqlTypes;
@@ -58,7 +59,19 @@ public class IntListJsonType : IUserType
     /// <inheritdoc />
     public object? NullSafeGet(DbDataReader rs, string[] names, ISessionImplementor session, object owner)
     {
-        var obj = NHibernateUtil.String.NullSafeGet(rs, names[0], session, owner) as string;
-        return string.IsNullOrEmpty(obj) ? new List<int>() : JsonSerializer.Deserialize<List<int>>(obj);
+        var str = NHibernateUtil.String.NullSafeGet(rs, names[0], session, owner) as string;
+        if (string.IsNullOrWhiteSpace(str))
+            return new List<int>();
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<int>>(str);
+        }
+        catch (JsonException ex)
+        {
+            Log.Warn($"Invalid JSON detected. Returning empty list. Value: '{str}'. {ex}");
+            return new List<int>();
+        }
     }
+
 }

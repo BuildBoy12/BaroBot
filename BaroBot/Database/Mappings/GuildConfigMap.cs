@@ -8,6 +8,7 @@
 namespace BaroBot.Database.Mappings;
 
 using BaroBot.Database.Domain;
+using BaroBot.Database.UserTypes;
 using FluentNHibernate.Mapping;
 
 /// <summary>
@@ -24,7 +25,7 @@ public class GuildConfigMap : ClassMap<GuildConfig>
         Map(guildConfig => guildConfig.GuildId);
         Map(guildConfig => guildConfig.ArchiveCategoryId);
         Map(guildConfig => guildConfig.LogChannelId);
-        Map(guildConfig => guildConfig.RentNames);
+        Map(guildConfig => guildConfig.RentNames).CustomType<StringCollectionJsonType<List<string>>>();
         Table(nameof(GuildConfig));
     }
 }

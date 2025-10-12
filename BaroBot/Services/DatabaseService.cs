@@ -9,6 +9,8 @@
 
 namespace BaroBot.Services;
 
+using System.Data;
+using System.Linq.Expressions;
 using System.Reflection;
 using BaroBot.API;
 using BaroBot.Database.API;
@@ -27,7 +29,7 @@ public class DatabaseService : IHostedService
 {
     private readonly DiscordSocketClient _client;
     private readonly EnvironmentConfig _environmentConfig;
-    private ISession? _session;
+    private ISessionFactory? _sessionFactory;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DatabaseService"/> class.
@@ -58,7 +60,7 @@ public class DatabaseService : IHostedService
         string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
         try
         {
-            _session = BuildSession(connectionString);
+            _sessionFactory = BuildSession(connectionString);
             Log.Info("Database initialized.");
         }
         catch (Exception e)
@@ -72,8 +74,8 @@ public class DatabaseService : IHostedService
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        _session?.Close();
-        _session?.Dispose();
+        _sessionFactory?.Close();
+        _sessionFactory?.Dispose();
         return Task.CompletedTask;
     }
 
@@ -94,7 +96,8 @@ public class DatabaseService : IHostedService
     {
         try
         {
-            return _session?.CreateCriteria(typeof(T)).List<T>() ?? new List<T>();
+            using var session = _sessionFactory?.OpenSession();
+            return session?.CreateCriteria(typeof(T)).List<T>() ?? new List<T>();
         }
         catch (Exception e)
         {
@@ -109,9 +112,20 @@ public class DatabaseService : IHostedService
     /// <param name="func">The parameters to search with.</param>
     /// <typeparam name="T">The <see cref="Type"/> of entity to search for.</typeparam>
     /// <returns>The found entities.</returns>
-    public IEnumerable<T> Fetch<T>(Func<T, bool> func)
+    public IEnumerable<T> Fetch<T>(Expression<Func<T, bool>> func)
         where T : IDatabaseEntity
-        => Fetch<T>().Where(func);
+    {
+        try
+        {
+            using var session = _sessionFactory?.OpenSession();
+            return session?.Query<T>().Where(func).ToList() ?? new List<T>();
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Error while fetching entities of type {typeof(T).Name}: {e}");
+            return new List<T>();
+        }
+    }
 
     /// <summary>
     /// Fetches the first entity that matches the specified parameters.
@@ -119,9 +133,9 @@ public class DatabaseService : IHostedService
     /// <param name="func">The parameters to search with.</param>
     /// <typeparam name="T">The <see cref="Type"/> of entity to search for.</typeparam>
     /// <returns>The found entity, or null if one is not found.</returns>
-    public T? FetchOne<T>(Func<T, bool> func)
+    public T? FetchOne<T>(Expression<Func<T, bool>> func)
         where T : IDatabaseEntity
-        => Fetch<T>().FirstOrDefault(func);
+        => Fetch(func).FirstOrDefault();
 
     /// <inheritdoc cref="ISession.Save(object)"/>
     public void Save<T>(T entity)
@@ -149,14 +163,17 @@ public class DatabaseService : IHostedService
     public void Upsert<T>(T entity)
         where T : IDatabaseEntity
     {
-        var matchingEntity = FetchOne<T>(x => x.Id == entity.Id);
-        if (matchingEntity == null)
-            RunTransaction(session => session.Save(entity));
-        else
-            RunTransaction(session => session.Update(entity));
+        RunTransaction(session =>
+        {
+            var existing = session.Get<T>(entity.Id);
+            if (existing == null)
+                session.Save(entity);
+            else
+                session.Merge(entity);
+        });
     }
 
-    private static ISession BuildSession(string connectionString)
+    private static ISessionFactory BuildSession(string connectionString)
     {
         var retryPolicy = Policy
             .Handle<Exception>()
@@ -175,7 +192,7 @@ public class DatabaseService : IHostedService
                 .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
                 .ExposeConfiguration(configuration => new SchemaUpdate(configuration).Execute(false, true))
                 .BuildSessionFactory();
-            return sessionFactory.OpenSession();
+            return sessionFactory;
         });
     }
 
@@ -230,16 +247,17 @@ public class DatabaseService : IHostedService
 
     private void RunTransaction(Action<ISession> action)
     {
-        if (_session == null)
+        if (_sessionFactory == null)
         {
             Log.Warn("Rejected database transaction, database not initialized.");
             return;
         }
 
-        using ITransaction? transaction = _session.BeginTransaction();
+        using var session = _sessionFactory.OpenSession();
+        using ITransaction transaction = session.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
-            action(_session);
+            action(session);
             transaction.Commit();
         }
         catch (Exception e)
