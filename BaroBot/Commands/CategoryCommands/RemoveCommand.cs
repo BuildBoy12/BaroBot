@@ -30,7 +30,6 @@ public partial class CategoryCommand
             return;
         }
 
-        await _database.DeleteAsync(category);
         if (!await category.DeleteAsync(_client))
         {
             await RespondAsync("An error occurred while deleting the category.");
