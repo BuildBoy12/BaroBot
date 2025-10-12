@@ -65,7 +65,7 @@ public class SteamLink : IDatabaseEntity
     /// <param name="steamId"><see cref="SteamId"/>.</param>
     /// <param name="knownGames"><see cref="KnownGames"/>.</param>
     /// <param name="updateAutomatically"><see cref="UpdateAutomatically"/>.</param>
-    public void Update(string steamId, List<int> knownGames, bool updateAutomatically)
+    public virtual void Update(string steamId, List<int> knownGames, bool updateAutomatically)
     {
         SteamId = steamId;
         KnownGames = knownGames;
