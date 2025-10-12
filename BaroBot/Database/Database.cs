@@ -50,7 +50,7 @@ public class Database
         string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
         try
         {
-            _session = BuildSession(connectionString).OpenSession();
+            _session = BuildSession(connectionString);
             Log.Info("Database initialized.");
         }
         catch (Exception e)
@@ -138,7 +138,7 @@ public class Database
             RunTransaction(session => session.Update(entity));
     }
 
-    private static ISessionFactory BuildSession(string connectionString)
+    private static ISession BuildSession(string connectionString)
     {
         var retryPolicy = Policy
             .Handle<Exception>()
@@ -147,7 +147,7 @@ public class Database
                 sleepDurationProvider: attempt => TimeSpan.FromSeconds(5 * attempt),
                 onRetry: (exception, timespan, attempt, _) =>
                 {
-                    Console.WriteLine($"Attempt {attempt} failed: {exception.Message}. Retrying in {timespan.TotalSeconds}s...");
+                    Log.Error($"Attempt {attempt} failed: {exception.Message}. Retrying in {timespan.TotalSeconds}s...");
                 });
 
         return retryPolicy.Execute(() =>
@@ -157,7 +157,7 @@ public class Database
                 .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
                 .ExposeConfiguration(configuration => new SchemaUpdate(configuration).Execute(false, true))
                 .BuildSessionFactory();
-            return sessionFactory;
+            return sessionFactory.OpenSession();
         });
     }
 
