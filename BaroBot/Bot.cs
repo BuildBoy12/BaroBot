@@ -42,10 +42,10 @@ void ConfigureServices(IServiceCollection serviceCollection)
             .AddSingleton<DatabaseService>()
             .AddSingleton<IEventDispatcher, EventDispatcher>()
             .AddHostedService(p => p.GetRequiredService<DatabaseService>())
+            .AddHostedService<SteamLinkService>()
             .AddHostedService<MessageLoggingService>()
             .AddHostedService<RentGeneratorService>()
             .AddHostedService<SlashCommandService>()
-            .AddHostedService<SteamLinkService>()
             .AddHostedService<StartupService>();
     }
     catch (Exception e)
