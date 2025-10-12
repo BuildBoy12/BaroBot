@@ -119,6 +119,7 @@ public class SteamLinkService : IHostedService
             return;
 
         var guild = _discord.GetGuild(ev.Category.GuildId);
+        await guild.DownloadUsersAsync();
         foreach (var user in guild.Users)
         {
             try
@@ -130,7 +131,11 @@ public class SteamLinkService : IHostedService
 
                 Log.Info(user.DisplayName);
                 List<int>? ownedGames = await GetOwnedGamesAsync(steamLink.SteamId, _environmentConfig.SteamApiKey!);
-                if (ownedGames is not null && ownedGames.Contains(ev.Category.GameId))
+                if (ownedGames is null)
+                    continue;
+
+                Log.Info(string.Join(", ", ownedGames));
+                if (ownedGames.Contains(ev.Category.GameId))
                 {
                     await user.AddRoleAsync(ev.Category.RoleId);
                     Log.Info(1);
