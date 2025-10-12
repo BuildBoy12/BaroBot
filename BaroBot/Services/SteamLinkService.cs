@@ -134,7 +134,6 @@ public class SteamLinkService : IHostedService
 
     private async Task OnCategoryCreated(CategoryCreatedEvent ev)
     {
-        Log.Warn(nameof(OnCategoryCreated));
         if (ev.Category.GameId == 0)
             return;
 
@@ -143,18 +142,13 @@ public class SteamLinkService : IHostedService
         {
             try
             {
-                Log.Warn(user.DisplayName);
                 SteamLink? steamLink = await _database.FetchOneAsync<SteamLink>(x => x.UserId == user.Id);
                 if (steamLink is null || !steamLink.UpdateAutomatically)
                     continue;
 
-                Log.Info(user.DisplayName);
                 List<int>? ownedGames = await GetOwnedGamesAsync(steamLink.SteamId, _environmentConfig.SteamApiKey!);
                 if (ownedGames is not null && ownedGames.Contains(ev.Category.GameId))
-                {
                     await user.AddRoleAsync(ev.Category.RoleId);
-                    Log.Info(1);
-                }
             }
             catch (Exception e)
             {

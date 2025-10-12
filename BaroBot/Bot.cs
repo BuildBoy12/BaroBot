@@ -45,6 +45,7 @@ void ConfigureServices(IServiceCollection serviceCollection)
             .AddHostedService<MessageLoggingService>()
             .AddHostedService<RentGeneratorService>()
             .AddHostedService<SlashCommandService>()
+            .AddHostedService<SteamLinkService>()
             .AddHostedService<StartupService>();
     }
     catch (Exception e)
