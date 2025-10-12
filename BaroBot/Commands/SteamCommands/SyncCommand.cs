@@ -53,8 +53,11 @@ public partial class SteamCommand
                 toRemove.Add(Context.Guild.GetRole(category.RoleId));
         }
 
+        await DeferAsync();
+
         await socketGuildUser.AddRolesAsync(toAdd);
         await socketGuildUser.RemoveRolesAsync(toRemove);
-        await RespondAsync("Successfully synced games.");
+
+        await FollowupAsync("Successfully synced games.");
     }
 }
