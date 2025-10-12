@@ -169,13 +169,13 @@ public class SteamLinkService : IHostedService
         await guild.DownloadUsersAsync();
         foreach (var user in guild.Users)
         {
-            await Task.Delay(Random.Shared.Next(100, 500));
             try
             {
                 SteamLink? steamLink = await _database.FetchOneAsync<SteamLink>(x => x.UserId == user.Id);
                 if (steamLink is null || !steamLink.UpdateAutomatically)
                     continue;
 
+                await Task.Delay(Random.Shared.Next(100, 500));
                 List<int>? ownedGames = await GetOwnedGamesAsync(steamLink);
                 if (ownedGames is null)
                     continue;
