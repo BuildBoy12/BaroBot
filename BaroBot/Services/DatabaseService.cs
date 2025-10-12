@@ -56,6 +56,7 @@ public class DatabaseService : IHostedService
         }
 
         string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
+        Log.Warn(connectionString);
         try
         {
             _session = BuildSession(connectionString);
