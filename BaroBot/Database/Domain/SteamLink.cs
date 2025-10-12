@@ -37,7 +37,7 @@ public class SteamLink : IDatabaseEntity
     }
 
     /// <inheritdoc />
-    public Guid Id { get; set; }
+    public virtual Guid Id { get; set; }
 
     /// <summary>
     /// Gets or sets the discord account id.
