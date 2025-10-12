@@ -68,6 +68,9 @@ public class StartupService : IHostedService
         Log.Info("Starting bot...");
         await _discord.LoginAsync(TokenType.Bot, _environmentConfig.DiscordToken);
         await _discord.StartAsync();
+
+        foreach (var guild in _discord.Guilds)
+            await guild.DownloadUsersAsync();
     }
 
     private Task OnReady()
