@@ -253,17 +253,39 @@ public class DatabaseService : IHostedService
             return;
         }
 
-        using var session = _sessionFactory.OpenSession();
-        using ITransaction transaction = session.BeginTransaction(IsolationLevel.ReadCommitted);
-        try
+        var transactionRetryPolicy = Policy
+            .Handle<NHibernate.Exceptions.GenericADOException>(ex =>
+            {
+                if (ex.InnerException is MySql.Data.MySqlClient.MySqlException mysqlEx)
+                    return mysqlEx.Number is 1213 or 1205;
+
+                return false;
+            })
+            .Or<MySql.Data.MySqlClient.MySqlException>(ex => ex.Number is 1213 or 1205)
+            .WaitAndRetry(
+                retryCount: 3,
+                attempt => TimeSpan.FromSeconds(Math.Pow(2, attempt)),
+                (exception, timespan, retryCount, _) =>
+                {
+                    Log.Warn($"Database transaction retry {retryCount} after {timespan.TotalSeconds}s due to transient error: {exception.Message}");
+                });
+
+        transactionRetryPolicy.Execute(() =>
         {
-            action(session);
-            transaction.Commit();
-        }
-        catch (Exception e)
-        {
-            transaction.Rollback();
-            Log.Error($"Error commiting transaction: {e}");
-        }
+            using var session = _sessionFactory.OpenSession();
+            using var transaction = session.BeginTransaction(IsolationLevel.ReadCommitted);
+
+            try
+            {
+                action(session);
+                transaction.Commit();
+            }
+            catch (Exception e)
+            {
+                transaction.Rollback();
+                Log.Error($"Error committing transaction: {e}");
+                throw;
+            }
+        });
     }
 }
