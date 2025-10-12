@@ -65,10 +65,10 @@ public partial class CategoryCommand
             };
         });
 
-        Log.Warn(gameId);
         Category category = new Category(restCategory, restRole, gameId);
         await _database.SaveAsync(category);
-        await _eventDispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(category));
+        var savedCategory = await _database.FetchOneAsync<Category>(x => x.Id == category.Id);
+        await _eventDispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(savedCategory!));
 
         await RespondAsync($"Category '{name}' created!");
     }
