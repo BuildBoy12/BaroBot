@@ -7,6 +7,7 @@
 
 namespace BaroBot.Services;
 
+using System.Collections.Concurrent;
 using System.Text.Json;
 using BaroBot.API;
 using BaroBot.Database.Domain;
@@ -21,6 +22,7 @@ using Microsoft.Extensions.Hosting;
 public class SteamLinkService : IHostedService
 {
     private static readonly HttpClient Client = new();
+    private static readonly ConcurrentDictionary<string, DateTime> SteamRateCache = new();
     private readonly DatabaseService _database;
     private readonly DiscordSocketClient _discord;
     private readonly EnvironmentConfig _environmentConfig;
@@ -42,21 +44,44 @@ public class SteamLinkService : IHostedService
     }
 
     /// <summary>
+    /// Gets all games owned by a steam user as well as enforces and sets a rate limit on a steam link.
+    /// </summary>
+    /// <param name="steamLink">The <see cref="SteamLink"/> to get the games for.</param>
+    /// <returns>A list of game ids.</returns>
+    public async Task<List<int>?> GetOwnedGamesAsync(SteamLink steamLink)
+    {
+        try
+        {
+            if (RateLimit(steamLink))
+                return steamLink.KnownGames;
+
+            List<int>? ownedGames = await GetOwnedGamesAsync(steamLink.SteamId);
+            steamLink.LastQueried = DateTime.UtcNow.Ticks;
+            await _database.UpdateAsync(steamLink);
+            return ownedGames;
+        }
+        catch (Exception e)
+        {
+            Log.Error("Error while grabbing owned games: " + e);
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Gets all games owned by a steam user.
     /// </summary>
-    /// <param name="steamId">The SteamID64 or Custom URL to check.</param>
-    /// <param name="apiKey">The Steam API key.</param>
+    /// <param name="steamId">The steam id to get the games for.</param>
     /// <returns>A list of game ids.</returns>
-    public static async Task<List<int>?> GetOwnedGamesAsync(string steamId, string apiKey)
+    public async Task<List<int>?> GetOwnedGamesAsync(string steamId)
     {
-        if (string.IsNullOrEmpty(steamId) || string.IsNullOrEmpty(apiKey))
+        if (string.IsNullOrEmpty(steamId) || string.IsNullOrEmpty(_environmentConfig.SteamApiKey))
             return null;
 
         try
         {
             string url =
                 $"https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?" +
-                $"key={apiKey}&steamid={steamId}&include_appinfo=true&include_played_free_games=true";
+                $"key={_environmentConfig.SteamApiKey}&steamid={steamId}&include_appinfo=true&include_played_free_games=true";
 
             HttpResponseMessage response = await Client.GetAsync(url);
             response.EnsureSuccessStatusCode();
@@ -112,6 +137,29 @@ public class SteamLinkService : IHostedService
         return Task.CompletedTask;
     }
 
+    private static bool RateLimit(SteamLink steamLink)
+    {
+        if (string.IsNullOrEmpty(steamLink.SteamId))
+            return false;
+
+        if (SteamRateCache.TryGetValue(steamLink.SteamId, out var cacheTime) &&
+            (DateTime.UtcNow - cacheTime) < TimeSpan.FromMinutes(15))
+            return true;
+
+        if (steamLink.LastQueried != 0)
+        {
+            DateTime lastDbTime = new DateTime(steamLink.LastQueried, DateTimeKind.Utc);
+            if ((DateTime.UtcNow - lastDbTime) < TimeSpan.FromMinutes(15))
+            {
+                SteamRateCache[steamLink.SteamId] = DateTime.UtcNow;
+                return true;
+            }
+        }
+
+        SteamRateCache[steamLink.SteamId] = DateTime.UtcNow;
+        return false;
+    }
+
     private async Task OnCategoryCreated(CategoryCreatedEvent ev)
     {
         if (ev.Category.GameId == 0)
@@ -121,13 +169,14 @@ public class SteamLinkService : IHostedService
         await guild.DownloadUsersAsync();
         foreach (var user in guild.Users)
         {
+            await Task.Delay(Random.Shared.Next(100, 500));
             try
             {
                 SteamLink? steamLink = await _database.FetchOneAsync<SteamLink>(x => x.UserId == user.Id);
                 if (steamLink is null || !steamLink.UpdateAutomatically)
                     continue;
 
-                List<int>? ownedGames = await GetOwnedGamesAsync(steamLink.SteamId, _environmentConfig.SteamApiKey!);
+                List<int>? ownedGames = await GetOwnedGamesAsync(steamLink);
                 if (ownedGames is null)
                     continue;
 

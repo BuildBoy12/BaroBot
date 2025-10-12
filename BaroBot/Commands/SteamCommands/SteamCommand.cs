@@ -24,6 +24,7 @@ public partial class SteamCommand : InteractionModuleBase<SocketInteractionConte
     private readonly DatabaseService _database;
     private readonly DiscordSocketClient _client;
     private readonly EnvironmentConfig _environmentConfig;
+    private readonly SteamLinkService _steamLinkService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SteamCommand"/> class.
@@ -31,10 +32,12 @@ public partial class SteamCommand : InteractionModuleBase<SocketInteractionConte
     /// <param name="database">An instance of the <see cref="DatabaseService"/> class.</param>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     /// <param name="environmentConfig">An instance of the <see cref="EnvironmentConfig"/>.</param>
-    public SteamCommand(DatabaseService database, DiscordSocketClient client, EnvironmentConfig environmentConfig)
+    /// <param name="steamLinkService">An instance of the <see cref="SteamLinkService"/>.</param>
+    public SteamCommand(DatabaseService database, DiscordSocketClient client, EnvironmentConfig environmentConfig, SteamLinkService steamLinkService)
     {
         _database = database;
         _client = client;
         _environmentConfig = environmentConfig;
+        _steamLinkService = steamLinkService;
     }
 }

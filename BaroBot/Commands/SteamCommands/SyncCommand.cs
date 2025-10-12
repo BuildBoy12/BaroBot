@@ -9,7 +9,6 @@ namespace BaroBot.Commands.SteamCommands;
 
 using BaroBot.API;
 using BaroBot.Database.Domain;
-using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
@@ -30,7 +29,7 @@ public partial class SteamCommand
             return;
         }
 
-        var ownedGames = await SteamLinkService.GetOwnedGamesAsync(existingLink.SteamId, _environmentConfig.SteamApiKey!);
+        var ownedGames = await _steamLinkService.GetOwnedGamesAsync(existingLink);
         if (ownedGames is null)
         {
             ownedGames = existingLink.KnownGames;

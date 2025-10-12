@@ -55,6 +55,11 @@ public class SteamLink : IDatabaseEntity
     public virtual List<int> KnownGames { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets the last time the games were queried, in UTC ticks.
+    /// </summary>
+    public virtual long LastQueried { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether roles will be added automatically when a new category is created.
     /// </summary>
     public virtual bool UpdateAutomatically { get; set; }

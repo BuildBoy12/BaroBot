@@ -98,16 +98,22 @@ public class RentGeneratorService : IHostedService
 
     private async Task OnUserVoiceStateUpdated(SocketUser user, SocketVoiceState oldState, SocketVoiceState newState)
     {
-        RentedChannel? rentedChannel = await _database.FetchOneAsync<RentedChannel>(rentedChannel => rentedChannel.ChannelId == oldState.VoiceChannel.Id);
-        if (rentedChannel != null && oldState.VoiceChannel.ConnectedUsers.Count == 0)
+        if (oldState.VoiceChannel != null)
         {
-            await oldState.VoiceChannel.DeleteAsync();
-            await _database.DeleteAsync(rentedChannel);
+            RentedChannel? rentedChannel = await _database.FetchOneAsync<RentedChannel>(rentedChannel => rentedChannel.ChannelId == oldState.VoiceChannel.Id);
+            if (rentedChannel != null && oldState.VoiceChannel.ConnectedUsers.Count == 0)
+            {
+                await oldState.VoiceChannel.DeleteAsync();
+                await _database.DeleteAsync(rentedChannel);
+            }
         }
 
-        RentGenerator? rentGenerator = await _database.FetchOneAsync<RentGenerator>(rentGenerator => rentGenerator.ChannelId == newState.VoiceChannel.Id);
-        if (rentGenerator != null)
-            await GenerateChannel(user, newState.VoiceChannel);
+        if (newState.VoiceChannel != null)
+        {
+            RentGenerator? rentGenerator = await _database.FetchOneAsync<RentGenerator>(rentGenerator => rentGenerator.ChannelId == newState.VoiceChannel.Id);
+            if (rentGenerator != null)
+                await GenerateChannel(user, newState.VoiceChannel);
+        }
     }
 
     private async Task OnChannelDestroyed(SocketChannel socketChannel)

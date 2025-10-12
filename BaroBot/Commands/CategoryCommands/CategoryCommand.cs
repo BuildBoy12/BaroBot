@@ -25,6 +25,7 @@ public partial class CategoryCommand : InteractionModuleBase<SocketInteractionCo
     private readonly DiscordSocketClient _client;
     private readonly EnvironmentConfig _environmentConfig;
     private readonly IEventDispatcher _eventDispatcher;
+    private readonly SteamLinkService _steamLinkService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CategoryCommand"/> class.
@@ -33,12 +34,14 @@ public partial class CategoryCommand : InteractionModuleBase<SocketInteractionCo
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     /// <param name="environmentConfig">An instance of the <see cref="EnvironmentConfig"/> class.</param>
     /// <param name="eventEventDispatcher">An instance of the <see cref="IEventDispatcher"/>.</param>
-    public CategoryCommand(DatabaseService database, DiscordSocketClient client, EnvironmentConfig environmentConfig, IEventDispatcher eventEventDispatcher)
+    /// <param name="steamLinkService">An instance of the <see cref="SteamLinkService"/>.</param>
+    public CategoryCommand(DatabaseService database, DiscordSocketClient client, EnvironmentConfig environmentConfig, IEventDispatcher eventEventDispatcher, SteamLinkService steamLinkService)
     {
         _database = database;
         _client = client;
         _environmentConfig = environmentConfig;
         _eventDispatcher = eventEventDispatcher;
+        _steamLinkService = steamLinkService;
     }
 
     private async Task<Category?> GetCategory(SocketCategoryChannel categoryChannel, SocketGuild guild)

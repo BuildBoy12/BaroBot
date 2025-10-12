@@ -28,6 +28,7 @@ public class SteamLinkMap : ClassMap<SteamLink>
             .CustomType<IntListJsonType>()
             .CustomSqlType("TEXT");
 
+        Map(steamLink => steamLink.LastQueried);
         Map(steamLink => steamLink.UpdateAutomatically);
         Table(nameof(SteamLink));
     }

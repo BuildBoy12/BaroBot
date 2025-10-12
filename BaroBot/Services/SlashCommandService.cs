@@ -81,18 +81,35 @@ public class SlashCommandService : IHostedService
             .ToDictionary(t => t.Target, t => t.ClassInstance);
     }
 
+    private static async Task SafeRespondAsync(IInteractionContext context, string? text = null, Embed? embed = null, bool ephemeral = false)
+    {
+        if (context.Interaction.HasResponded)
+            await context.Interaction.FollowupAsync(text: text, embed: embed, ephemeral: ephemeral);
+        else
+            await context.Interaction.RespondAsync(text: text, embed: embed, ephemeral: ephemeral);
+    }
+
+    private static async Task HandleServiceError(IInteractionContext context, IResult result)
+    {
+        if (result.IsSuccess || result.Error == InteractionCommandError.UnknownCommand)
+            return;
+
+        Log.Error(result.ErrorReason);
+        await SafeRespondAsync(context, embed: new EmbedBuilder().WithTitle("Error").WithDescription(result.ErrorReason).WithColor(Color.Red).WithCurrentTimestamp().Build());
+    }
+
     private async Task HandleInteraction(SocketInteraction interaction)
     {
+        SocketInteractionContext context = new(_client, interaction);
         try
         {
-            SocketInteractionContext context = new(_client, interaction);
             await _interactionService.ExecuteCommandAsync(context, _services);
         }
         catch (Exception e)
         {
             Log.Error(nameof(HandleInteraction) + ": " + e);
             if (interaction.Type == InteractionType.ApplicationCommand)
-                await interaction.RespondAsync(embed: new EmbedBuilder().WithTitle("Error").WithDescription(e.Message).WithColor(Color.Red).WithCurrentTimestamp().Build());
+                await SafeRespondAsync(context, embed: new EmbedBuilder().WithTitle("Error").WithDescription(e.Message).WithColor(Color.Red).WithCurrentTimestamp().Build());
         }
     }
 
@@ -100,15 +117,6 @@ public class SlashCommandService : IHostedService
     {
         await _interactionService.RegisterCommandsGloballyAsync();
         Log.Info($"Registered {_interactionService.SlashCommands.Count} slash commands");
-    }
-
-    private async Task HandleServiceError(IInteractionContext context, IResult result)
-    {
-        if (!result.IsSuccess && result.Error != InteractionCommandError.UnknownCommand)
-        {
-            Log.Error(result.ErrorReason);
-            await context.Interaction.RespondAsync(embed: new EmbedBuilder().WithTitle("Error").WithDescription(result.ErrorReason).WithColor(Color.Red).WithCurrentTimestamp().Build());
-        }
     }
 
     private async Task HandleSlashCommand(SlashCommandInfo info, IInteractionContext context, IResult result)

@@ -9,7 +9,6 @@ namespace BaroBot.Commands.SteamCommands;
 
 using System.Text.Json;
 using BaroBot.Database.Domain;
-using BaroBot.Services;
 using Discord.Interactions;
 
 public partial class SteamCommand
@@ -34,7 +33,7 @@ public partial class SteamCommand
             return;
         }
 
-        List<int>? knownGames = await SteamLinkService.GetOwnedGamesAsync(steamId, _environmentConfig.SteamApiKey!);
+        List<int>? knownGames = await _steamLinkService.GetOwnedGamesAsync(steamId);
         if (knownGames is null)
         {
             await RespondAsync("Unable to get owned games. This is likely due to a private profile, invalid ID, or Steam API outage.", ephemeral: true);
@@ -53,6 +52,7 @@ public partial class SteamCommand
         }
 
         SteamLink steamLink = new SteamLink(Context.User.Id, steamId, knownGames, autoSync);
+        steamLink.LastQueried = DateTime.UtcNow.Ticks;
         await _database.SaveAsync(steamLink);
         await RespondAsync("Successfully created link!");
     }

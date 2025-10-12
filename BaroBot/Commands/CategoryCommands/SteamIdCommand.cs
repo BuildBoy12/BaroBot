@@ -46,7 +46,7 @@ public partial class CategoryCommand
                 if (steamLink is null || !steamLink.UpdateAutomatically)
                     continue;
 
-                List<int>? ownedGames = await SteamLinkService.GetOwnedGamesAsync(steamLink.SteamId, _environmentConfig.SteamApiKey!);
+                List<int>? ownedGames = await _steamLinkService.GetOwnedGamesAsync(steamLink.SteamId);
                 if (ownedGames is not null && ownedGames.Contains(category.GameId))
                     await user.AddRoleAsync(category.RoleId);
             }
