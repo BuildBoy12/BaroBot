@@ -23,6 +23,7 @@ public class SteamLinkMap : ClassMap<SteamLink>
     {
         Id(steamLink => steamLink.Id);
         Map(steamLink => steamLink.UserId).Not.Nullable();
+        Map(steamLink => steamLink.SteamId);
         Map(steamLink => steamLink.KnownGames)
             .CustomType<IntListJsonType>()
             .CustomSqlType("TEXT");
