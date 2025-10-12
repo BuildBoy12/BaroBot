@@ -9,8 +9,8 @@ namespace BaroBot.Services;
 
 using System.Text;
 using BaroBot.API;
-using BaroBot.Database;
-using BaroBot.Database.Domain;
+using Services;
+using Services.Domain;
 using Discord;
 using Discord.WebSocket;
 using Microsoft.Extensions.Hosting;
@@ -21,15 +21,15 @@ using Microsoft.Extensions.Hosting;
 public class MessageLoggingService : IHostedService
 {
     private readonly Dictionary<ulong, ITextChannel> _channelCache = new();
-    private readonly Database _database;
+    private readonly DatabaseService _database;
     private readonly DiscordSocketClient _discord;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageLoggingService"/> class.
     /// </summary>
-    /// <param name="database">An instance of the <see cref="Database"/> class.</param>
+    /// <param name="database">An instance of the <see cref="DatabaseService"/> class.</param>
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    public MessageLoggingService(Database database, DiscordSocketClient discord)
+    public MessageLoggingService(DatabaseService database, DiscordSocketClient discord)
     {
         _database = database;
         _discord = discord;

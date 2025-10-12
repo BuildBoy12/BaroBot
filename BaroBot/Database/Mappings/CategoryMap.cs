@@ -5,9 +5,11 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Database.Mappings;
+using BaroBot.Services.Domain;
 
-using BaroBot.Database.Domain;
+namespace BaroBot.Services.Mappings;
+
+using Services.Domain;
 using FluentNHibernate.Mapping;
 
 /// <summary>

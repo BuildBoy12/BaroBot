@@ -5,9 +5,11 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Database.Domain;
+using BaroBot.Services.API;
 
-using BaroBot.Database.API;
+namespace BaroBot.Services.Domain;
+
+using Services.API;
 
 /// <summary>
 /// Represents a link between a user's steam and discord accounts.

@@ -9,8 +9,8 @@ namespace BaroBot.Services;
 
 using System.Text.Json;
 using BaroBot.API;
-using BaroBot.Database;
-using BaroBot.Database.Domain;
+using Services;
+using Services.Domain;
 using BaroBot.Events;
 using BaroBot.Events.Events;
 using Discord.WebSocket;
@@ -22,7 +22,7 @@ using Microsoft.Extensions.Hosting;
 public class SteamLinkService : IHostedService
 {
     private static readonly HttpClient Client = new();
-    private readonly Database _database;
+    private readonly DatabaseService _database;
     private readonly DiscordSocketClient _discord;
     private readonly EnvironmentConfig _environmentConfig;
     private readonly IEventDispatcher _dispatcher;
@@ -30,11 +30,11 @@ public class SteamLinkService : IHostedService
     /// <summary>
     /// Initializes a new instance of the <see cref="SteamLinkService"/> class.
     /// </summary>
-    /// <param name="database">An instance of the <see cref="Database"/>.</param>
+    /// <param name="database">An instance of the <see cref="DatabaseService"/>.</param>
     /// <param name="discord">An instance of the <see cref="DiscordSocketClient"/>.</param>
     /// <param name="environmentConfig">An instance of the <see cref="EnvironmentConfig"/>.</param>
     /// <param name="dispatcher">An instance of the <see cref="IEventDispatcher"/>.</param>
-    public SteamLinkService(Database database, DiscordSocketClient discord, EnvironmentConfig environmentConfig, IEventDispatcher dispatcher)
+    public SteamLinkService(DatabaseService database, DiscordSocketClient discord, EnvironmentConfig environmentConfig, IEventDispatcher dispatcher)
     {
         _database = database;
         _discord = discord;

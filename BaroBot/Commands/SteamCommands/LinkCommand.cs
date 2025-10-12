@@ -7,7 +7,7 @@
 
 namespace BaroBot.Commands.SteamCommands;
 
-using BaroBot.Database.Domain;
+using Services.Domain;
 using Discord.Interactions;
 
 public partial class SteamCommand

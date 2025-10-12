@@ -1,5 +1,5 @@
 ﻿// -----------------------------------------------------------------------
-// <copyright file="Database.cs" company="Build">
+// <copyright file="DatabaseService.cs" company="Build">
 // Copyright (c) Build. All rights reserved.
 // Licensed under the MIT license.
 // </copyright>
@@ -7,14 +7,15 @@
 
 #pragma warning disable SA1309
 
-namespace BaroBot.Database;
+namespace BaroBot.Services;
 
 using System.Reflection;
 using BaroBot.API;
-using BaroBot.Database.API;
+using BaroBot.Services.API;
 using Discord.WebSocket;
 using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
+using Microsoft.Extensions.Hosting;
 using NHibernate;
 using NHibernate.Tool.hbm2ddl;
 using Polly;
@@ -22,21 +23,28 @@ using Polly;
 /// <summary>
 /// Represents the database for persistence.
 /// </summary>
-public class Database
+public class DatabaseService : IHostedService
 {
     private readonly DiscordSocketClient _client;
-    private readonly ISession _session = null!;
+    private readonly EnvironmentConfig _environmentConfig;
+    private ISession? _session;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="Database"/> class.
+    /// Initializes a new instance of the <see cref="DatabaseService"/> class.
     /// </summary>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     /// <param name="environmentConfig">An instance of the <see cref="EnvironmentConfig"/>.</param>
-    public Database(DiscordSocketClient client, EnvironmentConfig environmentConfig)
+    public DatabaseService(DiscordSocketClient client, EnvironmentConfig environmentConfig)
     {
         _client = client;
+        _environmentConfig = environmentConfig;
+    }
+
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
         if (!ValidateEnvironmentConfig(
-                environmentConfig,
+                _environmentConfig,
                 out string? databaseIp,
                 out string? databasePort,
                 out string? databaseName,
@@ -44,7 +52,7 @@ public class Database
                 out string? databaseUser))
         {
             Log.Error("One or more required environment variables were not found. The database will not be opened.");
-            return;
+            return Task.CompletedTask;
         }
 
         string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
@@ -57,6 +65,16 @@ public class Database
         {
             Log.Error($"Database not yet initialized: {e.Message}");
         }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _session?.Close();
+        _session?.Dispose();
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc cref="ISession.Delete(object)"/>
@@ -76,7 +94,7 @@ public class Database
     {
         try
         {
-            return _session.CreateCriteria(typeof(T)).List<T>();
+            return _session?.CreateCriteria(typeof(T)).List<T>() ?? new List<T>();
         }
         catch (Exception e)
         {
@@ -144,7 +162,7 @@ public class Database
             .Handle<Exception>()
             .WaitAndRetry(
                 retryCount: 5,
-                sleepDurationProvider: attempt => TimeSpan.FromSeconds(5 * attempt),
+                sleepDurationProvider: _ => TimeSpan.FromSeconds(5),
                 onRetry: (exception, timespan, attempt, _) =>
                 {
                     Log.Error($"Attempt {attempt} failed: {exception.Message}. Retrying in {timespan.TotalSeconds}s...");
@@ -212,6 +230,12 @@ public class Database
 
     private void RunTransaction(Action<ISession> action)
     {
+        if (_session == null)
+        {
+            Log.Warn("Rejected database transaction, database not initialized.");
+            return;
+        }
+
         using ITransaction? transaction = _session.BeginTransaction();
         try
         {

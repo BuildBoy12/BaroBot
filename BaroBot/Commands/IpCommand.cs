@@ -7,8 +7,8 @@
 
 namespace BaroBot.Commands;
 
-using BaroBot.Database;
-using BaroBot.Database.Domain;
+using Services;
+using Services.Domain;
 using Discord.Interactions;
 using Discord.WebSocket;
 
@@ -17,13 +17,13 @@ using Discord.WebSocket;
 /// </summary>
 public class IpCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Database _database;
+    private readonly DatabaseService _database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IpCommand"/> class.
     /// </summary>
-    /// <param name="database">An instance of the <see cref="Database"/> class.</param>
-    public IpCommand(Database database)
+    /// <param name="database">An instance of the <see cref="DatabaseService"/> class.</param>
+    public IpCommand(DatabaseService database)
     {
         _database = database;
     }

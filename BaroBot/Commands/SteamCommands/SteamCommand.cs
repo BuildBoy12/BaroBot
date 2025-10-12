@@ -9,7 +9,7 @@ namespace BaroBot.Commands.SteamCommands;
 
 using System.Text.Json;
 using BaroBot.API;
-using BaroBot.Database;
+using Services;
 using Discord.Interactions;
 using Discord.WebSocket;
 
@@ -21,17 +21,17 @@ using Discord.WebSocket;
 public partial class SteamCommand : InteractionModuleBase<SocketInteractionContext>
 {
     private static readonly HttpClient Client = new();
-    private readonly Database _database;
+    private readonly DatabaseService _database;
     private readonly DiscordSocketClient _client;
     private readonly EnvironmentConfig _environmentConfig;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SteamCommand"/> class.
     /// </summary>
-    /// <param name="database">An instance of the <see cref="Database"/> class.</param>
+    /// <param name="database">An instance of the <see cref="DatabaseService"/> class.</param>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     /// <param name="environmentConfig">An instance of the <see cref="EnvironmentConfig"/>.</param>
-    public SteamCommand(Database database, DiscordSocketClient client, EnvironmentConfig environmentConfig)
+    public SteamCommand(DatabaseService database, DiscordSocketClient client, EnvironmentConfig environmentConfig)
     {
         _database = database;
         _client = client;

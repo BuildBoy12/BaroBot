@@ -7,8 +7,8 @@
 
 namespace BaroBot.GuildConfiguration.Commands;
 
-using BaroBot.Database;
-using BaroBot.Database.Domain;
+using Services;
+using Services.Domain;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
@@ -20,13 +20,13 @@ using Discord.WebSocket;
 [Group("configure", "Commands related to configuring a guilds preferences")]
 public partial class ConfigureCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Database database;
+    private readonly DatabaseService database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ConfigureCommand"/> class.
     /// </summary>
-    /// <param name="database">An instance of the <see cref="Database"/> collection.</param>
-    public ConfigureCommand(Database database)
+    /// <param name="database">An instance of the <see cref="DatabaseService"/> collection.</param>
+    public ConfigureCommand(DatabaseService database)
     {
         this.database = database;
     }

@@ -7,8 +7,8 @@
 
 namespace BaroBot.Commands;
 
-using BaroBot.Database;
-using BaroBot.Database.Domain;
+using Services;
+using Services.Domain;
 using Discord.Interactions;
 using Discord.Rest;
 
@@ -17,13 +17,13 @@ using Discord.Rest;
 /// </summary>
 public class RentGeneratorCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Database _database;
+    private readonly DatabaseService _database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RentGeneratorCommand"/> class.
     /// </summary>
-    /// <param name="database">An instance of the <see cref="Database"/> class.</param>
-    public RentGeneratorCommand(Database database)
+    /// <param name="database">An instance of the <see cref="DatabaseService"/> class.</param>
+    public RentGeneratorCommand(DatabaseService database)
     {
         _database = database;
     }

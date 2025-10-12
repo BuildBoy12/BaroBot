@@ -7,7 +7,7 @@
 
 namespace BaroBot.Events.Events;
 
-using BaroBot.Database.Domain;
+using Services.Domain;
 
 /// <summary>
 /// Fires when a category is created.

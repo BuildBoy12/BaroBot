@@ -8,7 +8,7 @@
 namespace BaroBot.Commands.SteamCommands;
 
 using BaroBot.API;
-using BaroBot.Database.Domain;
+using Services.Domain;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;

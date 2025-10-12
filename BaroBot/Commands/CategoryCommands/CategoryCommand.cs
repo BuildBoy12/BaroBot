@@ -7,8 +7,8 @@
 
 namespace BaroBot.Commands.CategoryCommands;
 
-using BaroBot.Database;
-using BaroBot.Database.Domain;
+using Services;
+using Services.Domain;
 using BaroBot.Events;
 using Discord;
 using Discord.Interactions;
@@ -21,17 +21,17 @@ using Discord.WebSocket;
 [Group("category", "Commands related to managing categories")]
 public partial class CategoryCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Database _database;
+    private readonly DatabaseService _database;
     private readonly DiscordSocketClient _client;
     private readonly IEventDispatcher _dispatcher;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CategoryCommand"/> class.
     /// </summary>
-    /// <param name="database">An instance of the <see cref="Database"/> class.</param>
+    /// <param name="database">An instance of the <see cref="DatabaseService"/> class.</param>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
     /// <param name="eventDispatcher">An instance of the <see cref="IEventDispatcher"/>.</param>
-    public CategoryCommand(Database database, DiscordSocketClient client, IEventDispatcher eventDispatcher)
+    public CategoryCommand(DatabaseService database, DiscordSocketClient client, IEventDispatcher eventDispatcher)
     {
         _database = database;
         _client = client;

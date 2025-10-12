@@ -8,8 +8,8 @@
 namespace BaroBot.Services;
 
 using BaroBot.API;
-using BaroBot.Database;
-using BaroBot.Database.Domain;
+using Services;
+using Services.Domain;
 using Discord;
 using Discord.Rest;
 using Discord.WebSocket;
@@ -31,14 +31,14 @@ public class RentGeneratorService : IHostedService
 
     private readonly Random _random = new();
     private readonly DiscordSocketClient _client;
-    private readonly Database _database;
+    private readonly DatabaseService _database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RentGeneratorService"/> class.
     /// </summary>
-    /// <param name="database">The instance of <see cref="Database"/> containing the database instance.</param>
+    /// <param name="database">The instance of <see cref="DatabaseService"/> containing the database instance.</param>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    public RentGeneratorService(Database database, DiscordSocketClient client)
+    public RentGeneratorService(DatabaseService database, DiscordSocketClient client)
     {
         _client = client;
         _database = database;

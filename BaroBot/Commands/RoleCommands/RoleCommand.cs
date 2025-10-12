@@ -7,8 +7,8 @@
 
 namespace BaroBot.Commands.RoleCommands;
 
-using BaroBot.Database;
-using BaroBot.Database.Domain;
+using Services;
+using Services.Domain;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
@@ -20,13 +20,13 @@ using Discord.WebSocket;
 [Group("role", "Commands related to managing self-roles")]
 public partial class RoleCommand : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Database _database;
+    private readonly DatabaseService _database;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RoleCommand"/> class.
     /// </summary>
-    /// <param name="database">An instance of the <see cref="Database"/> class.</param>
-    public RoleCommand(Database database)
+    /// <param name="database">An instance of the <see cref="DatabaseService"/> class.</param>
+    public RoleCommand(DatabaseService database)
     {
         _database = database;
     }
