@@ -142,7 +142,7 @@ public class SteamLinkService : IHostedService
         {
             try
             {
-                SteamLink? steamLink = _database.FetchOne<SteamLink>(x => x.UserId == user.Id);
+                SteamLink? steamLink = await _database.FetchOneAsync<SteamLink>(x => x.UserId == user.Id);
                 if (steamLink is null || !steamLink.UpdateAutomatically)
                     continue;
 

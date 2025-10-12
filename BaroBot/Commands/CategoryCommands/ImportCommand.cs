@@ -30,21 +30,21 @@ public partial class CategoryCommand
         [Summary("game-id", "The ID of the steam game this category is associated with")]
         int gameId = 0)
     {
-        Category? category = GetCategory(socketCategory, Context.Guild);
+        Category? category = await GetCategory(socketCategory, Context.Guild);
         if (category != null)
         {
             await RespondAsync("That category is already registered!");
             return;
         }
 
-        category = GetCategory(role, Context.Guild);
+        category = await GetCategory(role, Context.Guild);
         if (category != null)
         {
             await RespondAsync("That role is already registered!");
             return;
         }
 
-        _database.Save(new Category(socketCategory, role, gameId));
+        await _database.SaveAsync(new Category(socketCategory, role, gameId));
         await RespondAsync($"Category '{socketCategory.Name}' imported!");
     }
 }

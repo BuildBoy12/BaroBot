@@ -33,7 +33,7 @@ public partial class CategoryCommand
         [Summary("resolve-on-query", "Whether it should be resolved when it is queried.")]
         bool resolveOnQuery = false)
     {
-        Category? category = GetCategory(socketCategory, Context.Guild);
+        Category? category = await GetCategory(socketCategory, Context.Guild);
         if (category == null)
         {
             await RespondAsync("That category is not registered!");
@@ -54,7 +54,7 @@ public partial class CategoryCommand
 
         category.Ip = ip;
         category.ResolveIpOnQuery = resolveOnQuery;
-        _database.Upsert(category);
+        await _database.UpsertAsync(category);
         await RespondAsync($"Set {connectionString} as the connection to this categories server.", ephemeral: true);
     }
 

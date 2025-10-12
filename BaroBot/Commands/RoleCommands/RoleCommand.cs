@@ -31,9 +31,9 @@ public partial class RoleCommand : InteractionModuleBase<SocketInteractionContex
         _database = database;
     }
 
-    private Embed? AvailableRoles(SocketUser user)
+    private async Task<Embed?> AvailableRoles(SocketUser user)
     {
-        IEnumerable<Category> categories = _database.Fetch<Category>(category => category.GuildId == Context.Guild.Id);
+        IEnumerable<Category> categories = await _database.FetchAsync<Category>(category => category.GuildId == Context.Guild.Id);
         if (!categories.Any())
             return null;
 

@@ -123,7 +123,7 @@ public class Category : IDatabaseEntity
     /// </summary>
     /// <param name="client">An instance of the current <see cref="DiscordSocketClient"/>.</param>
     /// <returns>A value indicating whether the category was successfully deleted.</returns>
-    public virtual async Task<bool> Delete(DiscordSocketClient client)
+    public virtual async Task<bool> DeleteAsync(DiscordSocketClient client)
     {
         SocketGuild? guild = client.GetGuild(GuildId);
         if (guild is null)

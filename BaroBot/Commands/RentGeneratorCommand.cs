@@ -38,7 +38,7 @@ public class RentGeneratorCommand : InteractionModuleBase<SocketInteractionConte
     public async Task Execute([Summary("name", "The name of the rent generator")] string name)
     {
         RestVoiceChannel restVoiceChannel = await Context.Guild.CreateVoiceChannelAsync(name);
-        _database.Save(new RentGenerator(restVoiceChannel));
+        await _database.SaveAsync(new RentGenerator(restVoiceChannel));
         await RespondAsync($"Created a rent generator with the name '{name}'");
     }
 }

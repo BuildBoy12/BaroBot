@@ -23,9 +23,9 @@ public partial class ConfigureCommand
         [Summary("channel", "The channel to send chat logs to")]
         SocketTextChannel textChannel)
     {
-        GuildConfig guildConfig = GetOrCreateConfig(Context.Guild);
+        GuildConfig guildConfig = await GetOrCreateConfig(Context.Guild);
         guildConfig.LogChannelId = textChannel.Id;
-        database.Upsert(guildConfig);
+        await database.UpsertAsync(guildConfig);
         await RespondAsync($"Set {textChannel.Mention} as the log channel!");
     }
 }

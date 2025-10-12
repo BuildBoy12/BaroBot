@@ -18,7 +18,9 @@ using Discord.WebSocket;
 using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
 using Microsoft.Extensions.Hosting;
+using MySql.Data.MySqlClient;
 using NHibernate;
+using NHibernate.Linq;
 using NHibernate.Tool.hbm2ddl;
 using Polly;
 
@@ -80,24 +82,26 @@ public class DatabaseService : IHostedService
     }
 
     /// <inheritdoc cref="ISession.Delete(object)"/>
-    public void Delete<T>(T entity)
+    public async Task DeleteAsync<T>(T entity)
         where T : IDatabaseEntity
     {
-        RunTransaction(session =>
+        await RunTransactionAsync(async session =>
         {
             entity.OnDelete(_client);
-            session.Delete(entity);
+            await session.DeleteAsync(entity);
         });
     }
 
     /// <inheritdoc cref="ISession.Query{T}()"/>
-    public IList<T> Fetch<T>()
+    public async Task<IList<T>> FetchAsync<T>()
         where T : IDatabaseEntity
     {
         try
         {
             using var session = _sessionFactory?.OpenSession();
-            return session?.CreateCriteria(typeof(T)).List<T>() ?? new List<T>();
+            if (session == null)
+                return new List<T>();
+            return await session.Query<T>().ToListAsync();
         }
         catch (Exception e)
         {
@@ -109,16 +113,18 @@ public class DatabaseService : IHostedService
     /// <summary>
     /// Fetches all entities that match the specified parameters.
     /// </summary>
-    /// <param name="func">The parameters to search with.</param>
+    /// <param name="predicate">The parameters to search with.</param>
     /// <typeparam name="T">The <see cref="Type"/> of entity to search for.</typeparam>
     /// <returns>The found entities.</returns>
-    public IEnumerable<T> Fetch<T>(Expression<Func<T, bool>> func)
+    public async Task<IEnumerable<T>> FetchAsync<T>(Expression<Func<T, bool>> predicate)
         where T : IDatabaseEntity
     {
         try
         {
             using var session = _sessionFactory?.OpenSession();
-            return session?.Query<T>().Where(func).ToList() ?? new List<T>();
+            if (session == null)
+                return new List<T>();
+            return await session.Query<T>().Where(predicate).ToListAsync();
         }
         catch (Exception e)
         {
@@ -130,29 +136,42 @@ public class DatabaseService : IHostedService
     /// <summary>
     /// Fetches the first entity that matches the specified parameters.
     /// </summary>
-    /// <param name="func">The parameters to search with.</param>
+    /// <param name="predicate">The parameters to search with.</param>
     /// <typeparam name="T">The <see cref="Type"/> of entity to search for.</typeparam>
     /// <returns>The found entity, or null if one is not found.</returns>
-    public T? FetchOne<T>(Expression<Func<T, bool>> func)
-        where T : IDatabaseEntity
-        => Fetch(func).FirstOrDefault();
+    public async Task<T?> FetchOneAsync<T>(Expression<Func<T, bool>> predicate)
+        where T : class, IDatabaseEntity
+    {
+        try
+        {
+            using var session = _sessionFactory?.OpenSession();
+            if (session == null)
+                return null;
+            return await session.Query<T>().FirstOrDefaultAsync(predicate);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Error while fetching single entity of type {typeof(T).Name}: {e}");
+            return null;
+        }
+    }
 
     /// <inheritdoc cref="ISession.Save(object)"/>
-    public void Save<T>(T entity)
+    public async Task SaveAsync<T>(T entity)
         where T : IDatabaseEntity
     {
-        RunTransaction(session =>
+        await RunTransactionAsync(async session =>
         {
             entity.OnCreate(_client);
-            session.Save(entity);
+            await session.SaveAsync(entity);
         });
     }
 
     /// <inheritdoc cref="ISession.Update(object)"/>
-    public void Update<T>(T entity)
+    public async Task UpdateAsync<T>(T entity)
         where T : IDatabaseEntity
     {
-        RunTransaction(session => session.Update(entity));
+        await RunTransactionAsync(async session => await session.UpdateAsync(entity));
     }
 
     /// <summary>
@@ -160,16 +179,17 @@ public class DatabaseService : IHostedService
     /// </summary>
     /// <param name="entity">The entity to insert or update.</param>
     /// <typeparam name="T">The <see cref="Type"/> of the entity.</typeparam>
-    public void Upsert<T>(T entity)
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    public async Task UpsertAsync<T>(T entity)
         where T : IDatabaseEntity
     {
-        RunTransaction(session =>
+        await RunTransactionAsync(async session =>
         {
-            var existing = session.Get<T>(entity.Id);
+            var existing = await session.GetAsync<T>(entity.Id);
             if (existing == null)
-                session.Save(entity);
+                await session.SaveAsync(entity);
             else
-                session.Merge(entity);
+                await session.MergeAsync(entity);
         });
     }
 
@@ -245,7 +265,7 @@ public class DatabaseService : IHostedService
         return validated;
     }
 
-    private void RunTransaction(Action<ISession> action)
+    private async Task RunTransactionAsync(Func<ISession, Task> action)
     {
         if (_sessionFactory == null)
         {
@@ -253,16 +273,14 @@ public class DatabaseService : IHostedService
             return;
         }
 
-        var transactionRetryPolicy = Policy
-            .Handle<NHibernate.Exceptions.GenericADOException>(ex =>
+        var transactionRetryPolicy = Policy.Handle<NHibernate.Exceptions.GenericADOException>(ex =>
             {
-                if (ex.InnerException is MySql.Data.MySqlClient.MySqlException mysqlEx)
+                if (ex.InnerException is MySqlException mysqlEx)
                     return mysqlEx.Number is 1213 or 1205;
-
                 return false;
             })
-            .Or<MySql.Data.MySqlClient.MySqlException>(ex => ex.Number is 1213 or 1205)
-            .WaitAndRetry(
+            .Or<MySqlException>(ex => ex.Number is 1213 or 1205)
+            .WaitAndRetryAsync(
                 retryCount: 3,
                 attempt => TimeSpan.FromSeconds(Math.Pow(2, attempt)),
                 (exception, timespan, retryCount, _) =>
@@ -270,19 +288,19 @@ public class DatabaseService : IHostedService
                     Log.Warn($"Database transaction retry {retryCount} after {timespan.TotalSeconds}s due to transient error: {exception.Message}");
                 });
 
-        transactionRetryPolicy.Execute(() =>
+        await transactionRetryPolicy.ExecuteAsync(async () =>
         {
             using var session = _sessionFactory.OpenSession();
             using var transaction = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
             try
             {
-                action(session);
-                transaction.Commit();
+                await action(session);
+                await transaction.CommitAsync();
             }
             catch (Exception e)
             {
-                transaction.Rollback();
+                await transaction.RollbackAsync();
                 Log.Error($"Error committing transaction: {e}");
                 throw;
             }

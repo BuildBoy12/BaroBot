@@ -73,5 +73,4 @@ public class IntListJsonType : IUserType
             return new List<int>();
         }
     }
-
 }

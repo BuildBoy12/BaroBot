@@ -34,7 +34,8 @@ public partial class CategoryCommand
         [Summary("game-id", "The ID of the steam game this category is associated with")]
         int gameId = 0)
     {
-        if (GetCategory(name, Context.Guild) != null)
+        Category? existingCategory = await GetCategory(name, Context.Guild);
+        if (existingCategory != null)
         {
             await RespondAsync("A category with that name already exists!");
             return;
@@ -63,7 +64,7 @@ public partial class CategoryCommand
         });
 
         Category category = new Category(restCategory, restRole, gameId);
-        _database.Save(category);
+        await _database.SaveAsync(category);
         await _eventDispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(category));
 
         await RespondAsync($"Category '{name}' created!");

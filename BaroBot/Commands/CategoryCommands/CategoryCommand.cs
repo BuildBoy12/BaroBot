@@ -41,21 +41,21 @@ public partial class CategoryCommand : InteractionModuleBase<SocketInteractionCo
         _eventDispatcher = eventEventDispatcher;
     }
 
-    private Category? GetCategory(SocketCategoryChannel categoryChannel, SocketGuild guild)
+    private async Task<Category?> GetCategory(SocketCategoryChannel categoryChannel, SocketGuild guild)
     {
-        return _database.FetchOne<Category>(category =>
+        return await _database.FetchOneAsync<Category>(category =>
             category.CategoryId == categoryChannel.Id && category.GuildId == guild.Id);
     }
 
-    private Category? GetCategory(string categoryName, SocketGuild guild)
+    private async Task<Category?> GetCategory(string categoryName, SocketGuild guild)
     {
-        return _database.FetchOne<Category>(category =>
+        return await _database.FetchOneAsync<Category>(category =>
             string.Equals(category.Name, categoryName, StringComparison.OrdinalIgnoreCase) && category.GuildId == guild.Id);
     }
 
-    private Category? GetCategory(IRole role, SocketGuild guild)
+    private async Task<Category?> GetCategory(IRole role, SocketGuild guild)
     {
-        return _database.FetchOne<Category>(category =>
+        return await _database.FetchOneAsync<Category>(category =>
             category.RoleId == role.Id && category.GuildId == guild.Id);
     }
 }

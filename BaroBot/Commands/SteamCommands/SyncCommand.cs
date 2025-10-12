@@ -23,7 +23,7 @@ public partial class SteamCommand
     [SlashCommand("sync", "WARNING! This command overrides all current roles and grants roles based off owned games")]
     public async Task Sync()
     {
-        SteamLink? existingLink = _database.FetchOne<SteamLink>(x => x.UserId == Context.User.Id);
+        SteamLink? existingLink = await _database.FetchOneAsync<SteamLink>(x => x.UserId == Context.User.Id);
         if (existingLink is null)
         {
             await RespondAsync("No steam link found.");
@@ -41,7 +41,7 @@ public partial class SteamCommand
         List<IRole> toAdd = new();
 
         SocketGuildUser socketGuildUser = Context.Guild.GetUser(Context.User.Id);
-        IEnumerable<Category> categories = _database.Fetch<Category>(x => x.GuildId == Context.Guild.Id);
+        IEnumerable<Category> categories = await _database.FetchAsync<Category>(x => x.GuildId == Context.Guild.Id);
         foreach (var category in categories)
         {
             if (category.GameId == 0)

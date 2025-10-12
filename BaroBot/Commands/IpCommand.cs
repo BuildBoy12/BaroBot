@@ -49,7 +49,7 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
             return;
         }
 
-        Category? category = _database.FetchOne<Category>(category => category.CategoryId == categoryChannel.Id && category.GuildId == Context.Guild.Id);
+        Category? category = await _database.FetchOneAsync<Category>(category => category.CategoryId == categoryChannel.Id && category.GuildId == Context.Guild.Id);
         if (category is null)
         {
             await RespondAsync("Unable to locate the target category.");

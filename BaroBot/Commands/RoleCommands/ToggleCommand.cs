@@ -28,10 +28,10 @@ public partial class RoleCommand
             return;
         }
 
-        Category? category = _database.FetchOne<Category>(category => category.RoleId == role.Id && category.GuildId == Context.Guild.Id);
+        Category? category = await _database.FetchOneAsync<Category>(category => category.RoleId == role.Id && category.GuildId == Context.Guild.Id);
         if (category == null)
         {
-            Embed? availableRoles = AvailableRoles(Context.User);
+            Embed? availableRoles = await AvailableRoles(Context.User);
             if (availableRoles == null)
             {
                 await RespondAsync("There are no toggleable roles available in this server.");

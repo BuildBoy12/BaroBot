@@ -25,7 +25,7 @@ public partial class RoleCommand
             return;
         }
 
-        Embed? availableRoles = AvailableRoles(Context.User);
+        Embed? availableRoles = await AvailableRoles(Context.User);
         if (availableRoles == null)
         {
             await RespondAsync("There are no toggleable roles available in this server.");

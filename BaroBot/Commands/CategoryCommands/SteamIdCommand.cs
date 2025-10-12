@@ -28,7 +28,7 @@ public partial class CategoryCommand
         [Summary("game-id", "The new id")]
         int gameId)
     {
-        Category? category = GetCategory(socketCategory, Context.Guild);
+        Category? category = await GetCategory(socketCategory, Context.Guild);
         if (category is null)
         {
             await RespondAsync("That category is not registered!");
@@ -36,13 +36,13 @@ public partial class CategoryCommand
         }
 
         category.GameId = gameId;
-        _database.Update(category);
+        await _database.UpdateAsync(category);
 
         foreach (var user in Context.Guild.Users)
         {
             try
             {
-                SteamLink? steamLink = _database.FetchOne<SteamLink>(x => x.UserId == user.Id);
+                SteamLink? steamLink = await _database.FetchOneAsync<SteamLink>(x => x.UserId == user.Id);
                 if (steamLink is null || !steamLink.UpdateAutomatically)
                     continue;
 

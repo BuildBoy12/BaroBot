@@ -22,7 +22,7 @@ public partial class SteamCommand
     [SlashCommand("toggle", "Toggles the automatic addition of roles when categories are created")]
     public async Task Toggle()
     {
-        SteamLink? existingLink = _database.FetchOne<SteamLink>(x => x.UserId == Context.User.Id);
+        SteamLink? existingLink = await _database.FetchOneAsync<SteamLink>(x => x.UserId == Context.User.Id);
         if (existingLink is null)
         {
             await RespondAsync("No steam link found.");
@@ -30,7 +30,7 @@ public partial class SteamCommand
         }
 
         existingLink.UpdateAutomatically = !existingLink.UpdateAutomatically;
-        _database.Update(existingLink);
+        await _database.UpdateAsync(existingLink);
 
         await RespondAsync(existingLink.UpdateAutomatically ? UpdatingResponse : NotUpdatingResponse);
     }

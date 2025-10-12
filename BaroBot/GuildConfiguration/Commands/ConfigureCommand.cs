@@ -31,13 +31,13 @@ public partial class ConfigureCommand : InteractionModuleBase<SocketInteractionC
         this.database = database;
     }
 
-    private GuildConfig GetOrCreateConfig(SocketGuild guild)
+    private async Task<GuildConfig> GetOrCreateConfig(SocketGuild guild)
     {
-        GuildConfig? guildConfig = database.FetchOne<GuildConfig>(config => config.GuildId == guild.Id);
+        GuildConfig? guildConfig = await database.FetchOneAsync<GuildConfig>(config => config.GuildId == guild.Id);
         if (guildConfig is null)
         {
             guildConfig = new GuildConfig(guild);
-            database.Save(guildConfig);
+            await database.SaveAsync(guildConfig);
         }
 
         return guildConfig;

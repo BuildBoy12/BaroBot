@@ -108,13 +108,13 @@ public class MessageLoggingService : IHostedService
         await textChannel.SendMessageAsync(embed: embed);
     }
 
-    private ITextChannel? GetChannel(SocketGuild guild)
+    private async Task<ITextChannel?> GetChannel(SocketGuild guild)
     {
-        GuildConfig? config = _database.FetchOne<GuildConfig>(config => config.GuildId == guild.Id);
+        GuildConfig? config = await _database.FetchOneAsync<GuildConfig>(config => config.GuildId == guild.Id);
         if (config is null)
         {
             config = new GuildConfig(guild);
-            _database.Save(config);
+            await _database.SaveAsync(config);
         }
 
         if (config.LogChannelId == 0)

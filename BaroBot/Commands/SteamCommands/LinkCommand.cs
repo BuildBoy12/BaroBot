@@ -33,19 +33,19 @@ public partial class SteamCommand
             return;
         }
 
-        SteamLink? existingLink = _database.FetchOne<SteamLink>(x => x.UserId == Context.User.Id);
+        SteamLink? existingLink = await _database.FetchOneAsync<SteamLink>(x => x.UserId == Context.User.Id);
         if (existingLink is not null)
         {
             existingLink.SteamId = id;
             existingLink.KnownGames = knownGames;
             existingLink.UpdateAutomatically = autoSync;
-            _database.Update(existingLink);
+            await _database.UpdateAsync(existingLink);
             await RespondAsync("Successfully updated link!");
             return;
         }
 
         SteamLink steamLink = new SteamLink(Context.User.Id, id, knownGames, autoSync);
-        _database.Save(steamLink);
+        await _database.SaveAsync(steamLink);
         await RespondAsync("Successfully created link!");
     }
 }
