@@ -16,8 +16,6 @@ using Discord.WebSocket;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-Thread.Sleep(5000);
-
 await Host.CreateDefaultBuilder(args)
     .ConfigureServices((_, services) =>
         ConfigureServices(services))

@@ -4,6 +4,9 @@
 // Licensed under the MIT license.
 // </copyright>
 // -----------------------------------------------------------------------
+
+using Polly;
+
 #pragma warning disable SA1309
 
 namespace BaroBot.Database;
@@ -48,7 +51,7 @@ public class Database
         string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
         try
         {
-            _session = OpenSession(connectionString);
+            _session = BuildSession(connectionString).OpenSession();
             Log.Info("Database initialized.");
         }
         catch (Exception e)
@@ -136,15 +139,27 @@ public class Database
             RunTransaction(session => session.Update(entity));
     }
 
-    private static ISession OpenSession(string connectionString)
+    private static ISessionFactory BuildSession(string connectionString)
     {
-        ISessionFactory sessionFactory = Fluently.Configure()
-            .Database(MySQLConfiguration.Standard.ConnectionString(connectionString))
-            .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
-            .ExposeConfiguration(configuration => new SchemaUpdate(configuration).Execute(false, true))
-            .BuildSessionFactory();
+        var retryPolicy = Policy
+            .Handle<Exception>()
+            .WaitAndRetry(
+                retryCount: 5,
+                sleepDurationProvider: attempt => TimeSpan.FromSeconds(5 * attempt),
+                onRetry: (exception, timespan, attempt, _) =>
+                {
+                    Console.WriteLine($"Attempt {attempt} failed: {exception.Message}. Retrying in {timespan.TotalSeconds}s...");
+                });
 
-        return sessionFactory.OpenSession();
+        return retryPolicy.Execute(() =>
+        {
+            ISessionFactory sessionFactory = Fluently.Configure()
+                .Database(MySQLConfiguration.Standard.ConnectionString(connectionString))
+                .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
+                .ExposeConfiguration(configuration => new SchemaUpdate(configuration).Execute(false, true))
+                .BuildSessionFactory();
+            return sessionFactory;
+        });
     }
 
     private static bool ValidateEnvironmentConfig(
