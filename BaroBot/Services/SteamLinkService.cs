@@ -49,18 +49,14 @@ public class SteamLinkService : IHostedService
     /// <returns>A list of game ids.</returns>
     public static async Task<List<int>?> GetOwnedGamesAsync(string steamId, string apiKey)
     {
-        if (string.IsNullOrEmpty(apiKey))
+        if (string.IsNullOrEmpty(steamId) || string.IsNullOrEmpty(apiKey))
             return null;
 
         try
         {
-            string? id = long.TryParse(steamId, out _) ? steamId : await ResolveVanityUrlAsync(steamId, apiKey);
-            if (string.IsNullOrEmpty(id))
-                return null;
-
             string url =
                 $"https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?" +
-                $"key={apiKey}&steamid={id}&include_appinfo=true&include_played_free_games=true";
+                $"key={apiKey}&steamid={steamId}&include_appinfo=true&include_played_free_games=true";
 
             HttpResponseMessage response = await Client.GetAsync(url);
             response.EnsureSuccessStatusCode();
@@ -114,22 +110,6 @@ public class SteamLinkService : IHostedService
     {
         _dispatcher.CategoryCreated -= OnCategoryCreated;
         return Task.CompletedTask;
-    }
-
-    private static async Task<string?> ResolveVanityUrlAsync(string vanityName, string apiKey)
-    {
-        string url = $"https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key={apiKey}&vanityurl={vanityName}";
-        HttpResponseMessage response = await Client.GetAsync(url);
-        response.EnsureSuccessStatusCode();
-
-        string json = await response.Content.ReadAsStringAsync();
-        using JsonDocument doc = JsonDocument.Parse(json);
-
-        JsonElement root = doc.RootElement.GetProperty("response");
-        if (root.TryGetProperty("steamid", out JsonElement idElement))
-            return idElement.GetString();
-
-        return null;
     }
 
     private async Task OnCategoryCreated(CategoryCreatedEvent ev)
