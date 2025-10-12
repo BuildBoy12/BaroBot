@@ -130,6 +130,8 @@ public class SteamLinkService : IHostedService
                     continue;
 
                 Log.Info(user.DisplayName);
+                Log.Info(steamLink.SteamId);
+                Log.Info(string.Join(", ", steamLink.KnownGames));
                 List<int>? ownedGames = await GetOwnedGamesAsync(steamLink.SteamId, _environmentConfig.SteamApiKey!);
                 if (ownedGames is null)
                     continue;
