@@ -46,7 +46,15 @@ public class Database
         }
 
         string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
-        _session = OpenSession(connectionString);
+        try
+        {
+            _session = OpenSession(connectionString);
+            Log.Info("Database initialized.");
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Database not yet initialized: {e.Message}");
+        }
     }
 
     /// <inheritdoc cref="ISession.Delete(object)"/>
