@@ -166,13 +166,13 @@ public class DatabaseService : IHostedService
                 sleepDurationProvider: _ => TimeSpan.FromSeconds(5),
                 onRetry: (exception, timespan, attempt, _) =>
                 {
-                    Log.Error($"Attempt {attempt} failed: {exception.Message}. Retrying in {timespan.TotalSeconds}s...");
+                    Log.Error($"Attempt {attempt} failed, retrying in {timespan.TotalSeconds}s...\n{exception}");
                 });
 
         return retryPolicy.Execute(() =>
         {
             ISessionFactory sessionFactory = Fluently.Configure()
-                .Database(MySQLConfiguration.Standard.ConnectionString(connectionString))
+                .Database(MySQLConfiguration.Standard.Dialect<NHibernate.Dialect.MySQL8Dialect>().Driver<NHibernate.Driver.MySqlDataDriver>().ConnectionString(connectionString))
                 .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
                 .ExposeConfiguration(configuration => new SchemaUpdate(configuration).Execute(false, true))
                 .BuildSessionFactory();
