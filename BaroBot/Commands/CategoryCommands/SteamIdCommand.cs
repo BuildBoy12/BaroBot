@@ -7,7 +7,9 @@
 
 namespace BaroBot.Commands.CategoryCommands;
 
+using BaroBot.API;
 using BaroBot.Database.Domain;
+using BaroBot.Services;
 using Discord.Interactions;
 using Discord.WebSocket;
 
@@ -35,6 +37,24 @@ public partial class CategoryCommand
 
         category.GameId = gameId;
         _database.Update(category);
+
+        foreach (var user in Context.Guild.Users)
+        {
+            try
+            {
+                SteamLink? steamLink = _database.FetchOne<SteamLink>(x => x.UserId == user.Id);
+                if (steamLink is null || !steamLink.UpdateAutomatically)
+                    continue;
+
+                List<int>? ownedGames = await SteamLinkService.GetOwnedGamesAsync(steamLink.SteamId, _environmentConfig.SteamApiKey!);
+                if (ownedGames is not null && ownedGames.Contains(category.GameId))
+                    await user.AddRoleAsync(category.RoleId);
+            }
+            catch (Exception e)
+            {
+                Log.Error("[OnCategoryCreated] Error during Steam link update for user " + user.Username + "\n" + e);
+            }
+        }
 
         await RespondAsync($"Category {category.Name}'s game id is now {category.GameId}");
     }

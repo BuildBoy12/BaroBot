@@ -41,6 +41,82 @@ public class SteamLinkService : IHostedService
         _dispatcher = dispatcher;
     }
 
+    /// <summary>
+    /// Gets all games owned by a steam user.
+    /// </summary>
+    /// <param name="steamId">The SteamID64 or Custom URL to check.</param>
+    /// <param name="apiKey">The Steam API key.</param>
+    /// <returns>A list of game ids.</returns>
+    public static async Task<List<int>?> GetOwnedGamesAsync(string steamId, string apiKey)
+    {
+        if (string.IsNullOrEmpty(apiKey))
+            return null;
+
+        try
+        {
+            string? id = long.TryParse(steamId, out _) ? steamId : await ResolveVanityUrlAsync(steamId, apiKey);
+            if (string.IsNullOrEmpty(id))
+                return null;
+
+            string url =
+                $"https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?" +
+                $"key={apiKey}&steamid={id}&include_appinfo=true&include_played_free_games=true";
+
+            HttpResponseMessage response = await Client.GetAsync(url);
+            response.EnsureSuccessStatusCode();
+
+            string json = await response.Content.ReadAsStringAsync();
+
+            using JsonDocument doc = JsonDocument.Parse(json);
+            JsonElement root = doc.RootElement;
+
+            if (!root.TryGetProperty("response", out JsonElement responseElem))
+            {
+                Log.Error("Unexpected API response.");
+                return null;
+            }
+
+            if (!responseElem.TryGetProperty("games", out JsonElement games))
+            {
+                Log.Error("No games found (the profile may be private).");
+                return null;
+            }
+
+            List<int> appIds = new List<int>();
+            foreach (JsonElement game in games.EnumerateArray())
+            {
+                if (game.TryGetProperty("appid", out JsonElement appid))
+                {
+                    appIds.Add(appid.GetInt32());
+                }
+            }
+
+            return appIds;
+        }
+        catch (Exception e)
+        {
+            Log.Error("Error while grabbing owned games: " + e);
+        }
+
+        return null;
+    }
+
+    private static async Task<string?> ResolveVanityUrlAsync(string vanityName, string apiKey)
+    {
+        string url = $"https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key={apiKey}&vanityurl={vanityName}";
+        HttpResponseMessage response = await Client.GetAsync(url);
+        response.EnsureSuccessStatusCode();
+
+        string json = await response.Content.ReadAsStringAsync();
+        using JsonDocument doc = JsonDocument.Parse(json);
+
+        JsonElement root = doc.RootElement.GetProperty("response");
+        if (root.TryGetProperty("steamid", out JsonElement idElement))
+            return idElement.GetString();
+
+        return null;
+    }
+
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -70,7 +146,7 @@ public class SteamLinkService : IHostedService
                 if (steamLink is null || !steamLink.UpdateAutomatically)
                     continue;
 
-                List<int>? ownedGames = await GetOwnedGamesAsync(steamLink.SteamId);
+                List<int>? ownedGames = await GetOwnedGamesAsync(steamLink.SteamId, _environmentConfig.SteamApiKey!);
                 if (ownedGames is not null && ownedGames.Contains(ev.Category.GameId))
                     await user.AddRoleAsync(ev.Category.RoleId);
             }
@@ -79,46 +155,5 @@ public class SteamLinkService : IHostedService
                 Log.Error("[OnCategoryCreated] Error during Steam link update for user " + user.Username + "\n" + e);
             }
         }
-    }
-
-    private async Task<List<int>?> GetOwnedGamesAsync(string steamId)
-    {
-        if (string.IsNullOrEmpty(_environmentConfig.SteamApiKey))
-            return null;
-
-        string url =
-            $"https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?" +
-            $"key={_environmentConfig.SteamApiKey}&steamid={steamId}&include_appinfo=true&include_played_free_games=true";
-
-        HttpResponseMessage response = await Client.GetAsync(url);
-        response.EnsureSuccessStatusCode();
-
-        string json = await response.Content.ReadAsStringAsync();
-
-        using JsonDocument doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        if (!root.TryGetProperty("response", out JsonElement responseElem))
-        {
-            Log.Error("Unexpected API response.");
-            return null;
-        }
-
-        if (!responseElem.TryGetProperty("games", out JsonElement games))
-        {
-            Log.Error("No games found (the profile may be private).");
-            return null;
-        }
-
-        List<int> appIds = new List<int>();
-        foreach (JsonElement game in games.EnumerateArray())
-        {
-            if (game.TryGetProperty("appid", out JsonElement appid))
-            {
-                appIds.Add(appid.GetInt32());
-            }
-        }
-
-        return appIds;
     }
 }

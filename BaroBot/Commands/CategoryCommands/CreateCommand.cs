@@ -64,7 +64,7 @@ public partial class CategoryCommand
 
         Category category = new Category(restCategory, restRole, gameId);
         _database.Save(category);
-        await _dispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(category));
+        await _eventDispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(category));
 
         await RespondAsync($"Category '{name}' created!");
     }

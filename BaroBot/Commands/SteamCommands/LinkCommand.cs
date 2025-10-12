@@ -8,6 +8,7 @@
 namespace BaroBot.Commands.SteamCommands;
 
 using BaroBot.Database.Domain;
+using BaroBot.Services;
 using Discord.Interactions;
 
 public partial class SteamCommand
@@ -25,7 +26,7 @@ public partial class SteamCommand
         [Summary("auto-sync", "Enables automatic syncing to add roles when categories are created")]
         bool autoSync = true)
     {
-        List<int>? knownGames = await GetOwnedGamesAsync(id);
+        List<int>? knownGames = await SteamLinkService.GetOwnedGamesAsync(id, _environmentConfig.SteamApiKey!);
         if (knownGames is null)
         {
             await RespondAsync("Unable to get owned games. This is likely due to a private profile, invalid ID, or Steam API outage.", ephemeral: true);

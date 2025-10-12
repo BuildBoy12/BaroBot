@@ -23,19 +23,22 @@ public partial class CategoryCommand : InteractionModuleBase<SocketInteractionCo
 {
     private readonly DatabaseService _database;
     private readonly DiscordSocketClient _client;
-    private readonly IEventDispatcher _dispatcher;
+    private readonly EnvironmentConfig _environmentConfig;
+    private readonly IEventDispatcher _eventDispatcher;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CategoryCommand"/> class.
     /// </summary>
     /// <param name="database">An instance of the <see cref="DatabaseService"/> class.</param>
     /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    /// <param name="eventDispatcher">An instance of the <see cref="IEventDispatcher"/>.</param>
-    public CategoryCommand(DatabaseService database, DiscordSocketClient client, IEventDispatcher eventDispatcher)
+    /// <param name="environmentConfig">An instance of the <see cref="EnvironmentConfig"/> class.</param>
+    /// <param name="eventEventDispatcher">An instance of the <see cref="IEventDispatcher"/>.</param>
+    public CategoryCommand(DatabaseService database, DiscordSocketClient client, EnvironmentConfig environmentConfig, IEventDispatcher eventEventDispatcher)
     {
         _database = database;
         _client = client;
-        _dispatcher = eventDispatcher;
+        _environmentConfig = environmentConfig;
+        _eventDispatcher = eventEventDispatcher;
     }
 
     private Category? GetCategory(SocketCategoryChannel categoryChannel, SocketGuild guild)
