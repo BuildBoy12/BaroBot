@@ -11,7 +11,7 @@ namespace BaroBot.Services;
 
 using System.Reflection;
 using BaroBot.API;
-using BaroBot.Services.API;
+using BaroBot.Database.API;
 using Discord.WebSocket;
 using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;

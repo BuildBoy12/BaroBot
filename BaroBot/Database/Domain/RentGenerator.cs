@@ -5,11 +5,9 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-using BaroBot.Services.API;
+namespace BaroBot.Database.Domain;
 
-namespace BaroBot.Services.Domain;
-
-using Services.API;
+using BaroBot.Database.API;
 using Discord.Rest;
 
 /// <summary>

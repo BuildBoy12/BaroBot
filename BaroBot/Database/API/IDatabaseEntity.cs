@@ -5,7 +5,7 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-namespace BaroBot.Services.API;
+namespace BaroBot.Database.API;
 
 using Discord.WebSocket;
 

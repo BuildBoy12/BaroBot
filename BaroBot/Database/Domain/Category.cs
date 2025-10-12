@@ -5,14 +5,12 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-using BaroBot.Services.API;
-
-namespace BaroBot.Services.Domain;
+namespace BaroBot.Database.Domain;
 
 using System.Net;
 using System.Net.Sockets;
 using BaroBot.API;
-using Services.API;
+using BaroBot.Database.API;
 using Discord;
 using Discord.Rest;
 using Discord.WebSocket;

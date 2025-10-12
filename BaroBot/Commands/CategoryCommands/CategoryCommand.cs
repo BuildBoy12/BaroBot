@@ -7,9 +7,9 @@
 
 namespace BaroBot.Commands.CategoryCommands;
 
-using Services;
-using Services.Domain;
+using BaroBot.Database.Domain;
 using BaroBot.Events;
+using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;

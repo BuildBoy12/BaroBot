@@ -7,8 +7,8 @@
 
 namespace BaroBot.GuildConfiguration.Commands;
 
-using Services;
-using Services.Domain;
+using BaroBot.Database.Domain;
+using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;

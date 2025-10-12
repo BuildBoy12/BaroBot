@@ -8,8 +8,7 @@
 namespace BaroBot.Services;
 
 using BaroBot.API;
-using Services;
-using Services.Domain;
+using BaroBot.Database.Domain;
 using Discord;
 using Discord.Rest;
 using Discord.WebSocket;

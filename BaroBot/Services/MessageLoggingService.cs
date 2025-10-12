@@ -9,8 +9,7 @@ namespace BaroBot.Services;
 
 using System.Text;
 using BaroBot.API;
-using Services;
-using Services.Domain;
+using BaroBot.Database.Domain;
 using Discord;
 using Discord.WebSocket;
 using Microsoft.Extensions.Hosting;
