@@ -5,8 +5,6 @@
 // </copyright>
 // -----------------------------------------------------------------------
 
-using Polly;
-
 #pragma warning disable SA1309
 
 namespace BaroBot.Database;
@@ -19,6 +17,7 @@ using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
 using NHibernate;
 using NHibernate.Tool.hbm2ddl;
+using Polly;
 
 /// <summary>
 /// Represents the database for persistence.
