@@ -50,7 +50,7 @@ public partial class CategoryCommand : InteractionModuleBase<SocketInteractionCo
     private async Task<Category?> GetCategory(string categoryName, SocketGuild guild)
     {
         return await _database.FetchOneAsync<Category>(category =>
-            string.Equals(category.Name, categoryName, StringComparison.OrdinalIgnoreCase) && category.GuildId == guild.Id);
+             category.Name.ToLower() == categoryName.ToLower() && category.GuildId == guild.Id);
     }
 
     private async Task<Category?> GetCategory(IRole role, SocketGuild guild)
