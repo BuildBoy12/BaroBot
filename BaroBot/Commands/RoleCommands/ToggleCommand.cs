@@ -7,6 +7,7 @@
 
 namespace BaroBot.Commands.RoleCommands;
 
+using BaroBot.API;
 using BaroBot.Database.Domain;
 using Discord;
 using Discord.Interactions;
@@ -22,36 +23,37 @@ public partial class RoleCommand
     [SlashCommand("toggle", "Adds or removes a role")]
     public async Task Toggle([Summary("role", "The role to add or remove")] IRole role)
     {
+        await DeferAsync(ephemeral: true);
         if (Context.Guild is null)
         {
-            await RespondAsync("This command must be ran in a server.");
+            await FollowupAsync("This command must be ran in a server.", ephemeral: true);
             return;
         }
 
         Category? category = await _database.FetchOneAsync<Category>(category => category.RoleId == role.Id && category.GuildId == Context.Guild.Id);
-        if (category == null)
+        if (category is null || GameRolePolicy.Resolve(Context.Guild, category) is not { } approved)
         {
             Embed? availableRoles = await AvailableRoles(Context.User);
             if (availableRoles == null)
             {
-                await RespondAsync("There are no toggleable roles available in this server.");
+                await FollowupAsync("There are no toggleable roles available in this server.", ephemeral: true);
                 return;
             }
 
-            await RespondAsync(embed: availableRoles);
+            await FollowupAsync(embed: availableRoles, ephemeral: true);
             return;
         }
 
         SocketGuildUser socketGuildUser = Context.Guild.GetUser(Context.User.Id);
-        if (socketGuildUser.Roles.Contains(role))
+        if (socketGuildUser.Roles.Any(existing => existing.Id == approved.Id))
         {
-            await socketGuildUser.RemoveRoleAsync(role);
-            await RespondAsync("Role removed successfully.");
+            await socketGuildUser.RemoveRoleAsync(approved);
+            await FollowupAsync("Role removed successfully.", ephemeral: true);
         }
         else
         {
-            await socketGuildUser.AddRoleAsync(role);
-            await RespondAsync("Role added successfully.");
+            await socketGuildUser.AddRoleAsync(approved);
+            await FollowupAsync("Role added successfully.", ephemeral: true);
         }
     }
 }

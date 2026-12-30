@@ -14,6 +14,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using BaroBot.API;
 using BaroBot.Database.API;
+using BaroBot.Database.Domain;
 using Discord.WebSocket;
 using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
@@ -27,7 +28,7 @@ using Polly;
 /// <summary>
 /// Represents the database for persistence.
 /// </summary>
-public class DatabaseService : IHostedService
+public sealed partial class DatabaseService : IHostedService
 {
     private readonly DiscordSocketClient _client;
     private readonly EnvironmentConfig _environmentConfig;
@@ -44,32 +45,16 @@ public class DatabaseService : IHostedService
         _environmentConfig = environmentConfig;
     }
 
+    private ISessionFactory Sessions => _sessionFactory
+        ?? throw new InvalidOperationException("Database service has not started.");
+
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        if (!ValidateEnvironmentConfig(
-                _environmentConfig,
-                out string? databaseIp,
-                out string? databasePort,
-                out string? databaseName,
-                out string? databasePassword,
-                out string? databaseUser))
-        {
-            Log.Error("One or more required environment variables were not found. The database will not be opened.");
-            return Task.CompletedTask;
-        }
-
-        string connectionString = $"Server={databaseIp};Port={databasePort};Database={databaseName};Uid={databaseUser};Pwd={databasePassword};";
-        try
-        {
-            _sessionFactory = BuildSession(connectionString);
-            Log.Info("Database initialized.");
-        }
-        catch (Exception e)
-        {
-            Log.Error($"Database not yet initialized: {e.Message}");
-        }
-
+        cancellationToken.ThrowIfCancellationRequested();
+        string connectionString = BuildConnectionString(_environmentConfig);
+        _sessionFactory = BuildSession(connectionString);
+        Log.Info("Database initialized and schema verified.");
         return Task.CompletedTask;
     }
 
@@ -78,6 +63,7 @@ public class DatabaseService : IHostedService
     {
         _sessionFactory?.Close();
         _sessionFactory?.Dispose();
+        _sessionFactory = null;
         return Task.CompletedTask;
     }
 
@@ -96,18 +82,8 @@ public class DatabaseService : IHostedService
     public async Task<IList<T>> FetchAsync<T>()
         where T : IDatabaseEntity
     {
-        try
-        {
-            using var session = _sessionFactory?.OpenSession();
-            if (session == null)
-                return new List<T>();
-            return await session.Query<T>().ToListAsync();
-        }
-        catch (Exception e)
-        {
-            Log.Error($"Error while fetching entities of type {typeof(T).Name}: {e}");
-            return new List<T>();
-        }
+        using var session = Sessions.OpenSession();
+        return await session.Query<T>().ToListAsync();
     }
 
     /// <summary>
@@ -119,18 +95,8 @@ public class DatabaseService : IHostedService
     public async Task<IEnumerable<T>> FetchAsync<T>(Expression<Func<T, bool>> predicate)
         where T : IDatabaseEntity
     {
-        try
-        {
-            using var session = _sessionFactory?.OpenSession();
-            if (session == null)
-                return new List<T>();
-            return await session.Query<T>().Where(predicate).ToListAsync();
-        }
-        catch (Exception e)
-        {
-            Log.Error($"Error while fetching entities of type {typeof(T).Name}: {e}");
-            return new List<T>();
-        }
+        using var session = Sessions.OpenSession();
+        return await session.Query<T>().Where(predicate).ToListAsync();
     }
 
     /// <summary>
@@ -142,18 +108,8 @@ public class DatabaseService : IHostedService
     public async Task<T?> FetchOneAsync<T>(Expression<Func<T, bool>> predicate)
         where T : class, IDatabaseEntity
     {
-        try
-        {
-            using var session = _sessionFactory?.OpenSession();
-            if (session == null)
-                return null;
-            return await session.Query<T>().FirstOrDefaultAsync(predicate);
-        }
-        catch (Exception e)
-        {
-            Log.Error($"Error while fetching single entity of type {typeof(T).Name}: {e}");
-            return null;
-        }
+        using var session = Sessions.OpenSession();
+        return await session.Query<T>().FirstOrDefaultAsync(predicate);
     }
 
     /// <inheritdoc cref="ISession.Save(object)"/>
@@ -193,6 +149,41 @@ public class DatabaseService : IHostedService
         });
     }
 
+    /// <summary>
+    /// Parses and validates the configured database port, defaulting to the standard MySQL port if unspecified.
+    /// </summary>
+    /// <param name="value">The configured database port.</param>
+    /// <returns>
+    /// The parsed port number, or <c>3306</c> if <paramref name="value"/> is null, empty, or consists entirely of whitespace.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the supplied value cannot be parsed as an integer between 1 and 65535, inclusive.
+    /// </exception>
+    internal static uint ParsePort(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return 3306;
+
+        return uint.TryParse(value, out uint port) && port is > 0 and <= 65535
+            ? port
+            : throw new InvalidOperationException("BAROBOT_DATABASE_PORT must be between 1 and 65535.");
+    }
+
+    private static string BuildConnectionString(EnvironmentConfig config)
+    {
+        static string Required(string? value, string field) =>
+            !string.IsNullOrWhiteSpace(value) ? value : throw new InvalidOperationException($"Missing {field}.");
+
+        return new MySqlConnectionStringBuilder
+        {
+            Server = string.IsNullOrWhiteSpace(config.DatabaseIp) ? "localhost" : config.DatabaseIp,
+            Port = ParsePort(config.DatabasePort),
+            Database = Required(config.DatabaseName, "BAROBOT_DATABASE_NAME"),
+            UserID = Required(config.DatabaseUser, "BAROBOT_DATABASE_USER"),
+            Password = Required(config.DatabasePassword, "BAROBOT_DATABASE_PASSWORD"),
+        }.ConnectionString;
+    }
+
     private static ISessionFactory BuildSession(string connectionString)
     {
         var retryPolicy = Policy
@@ -202,7 +193,7 @@ public class DatabaseService : IHostedService
                 sleepDurationProvider: _ => TimeSpan.FromSeconds(5),
                 onRetry: (exception, timespan, attempt, _) =>
                 {
-                    Log.Error($"Attempt {attempt} failed, retrying in {timespan.TotalSeconds}s...\n{exception}");
+                    Log.Error($"Database startup attempt {attempt} failed ({exception.GetType().Name}). Retrying in {timespan.TotalSeconds}s.");
                 });
 
         return retryPolicy.Execute(() =>
@@ -210,69 +201,27 @@ public class DatabaseService : IHostedService
             ISessionFactory sessionFactory = Fluently.Configure()
                 .Database(MySQLConfiguration.Standard.Dialect<NHibernate.Dialect.MySQL8Dialect>().Driver<NHibernate.Driver.MySqlDataDriver>().ConnectionString(connectionString))
                 .Mappings(configuration => configuration.FluentMappings.AddFromAssembly(Assembly.GetExecutingAssembly()))
-                .ExposeConfiguration(configuration => new SchemaUpdate(configuration).Execute(false, true))
+                .ExposeConfiguration(configuration =>
+                {
+                    // Production validates. Only opt into DDL during supervised setup.
+                    if (Environment.GetEnvironmentVariable("BAROBOT_SCHEMA_MODE") == "update")
+                    {
+                        var update = new SchemaUpdate(configuration);
+                        update.Execute(false, true);
+                        if (update.Exceptions.Any())
+                            throw new AggregateException("Schema update failed.", update.Exceptions);
+                    }
+
+                    new SchemaValidator(configuration).Validate();
+                })
                 .BuildSessionFactory();
             return sessionFactory;
         });
     }
 
-    private static bool ValidateEnvironmentConfig(
-        EnvironmentConfig environmentConfig,
-        out string? databaseIp,
-        out string? databasePort,
-        out string? databaseName,
-        out string? databasePassword,
-        out string? databaseUser)
-    {
-        bool validated = true;
-
-        databaseIp = environmentConfig.DatabaseIp;
-        databasePort = environmentConfig.DatabasePort;
-        databaseName = environmentConfig.DatabaseName;
-        databasePassword = environmentConfig.DatabasePassword;
-        databaseUser = environmentConfig.DatabaseUser;
-
-        if (string.IsNullOrEmpty(databaseIp))
-        {
-            Log.Warn("Environment variable BAROBOT_DATABASE_IP is null, using localhost");
-            databaseIp = "localhost";
-        }
-
-        if (string.IsNullOrEmpty(databaseIp))
-        {
-            Log.Warn("Environment variable BAROBOT_DATABASE_PORT is null, using 3306");
-            databasePort = "3306";
-        }
-
-        if (string.IsNullOrEmpty(databaseName))
-        {
-            Log.Error("Environment variable BAROBOT_DATABASE_NAME is null");
-            validated = false;
-        }
-
-        if (string.IsNullOrEmpty(databasePassword))
-        {
-            Log.Error("Environment variable BAROBOT_DATABASE_PASSWORD is null");
-            validated = false;
-        }
-
-        if (string.IsNullOrEmpty(databaseUser))
-        {
-            Log.Error("Environment variable BAROBOT_DATABASE_USER is null");
-            validated = false;
-        }
-
-        return validated;
-    }
-
     private async Task RunTransactionAsync(Func<ISession, Task> action)
     {
-        if (_sessionFactory == null)
-        {
-            Log.Warn("Rejected database transaction, database not initialized.");
-            return;
-        }
-
+        var factory = Sessions;
         var transactionRetryPolicy = Policy.Handle<NHibernate.Exceptions.GenericADOException>(ex =>
             {
                 if (ex.InnerException is MySqlException mysqlEx)
@@ -290,7 +239,7 @@ public class DatabaseService : IHostedService
 
         await transactionRetryPolicy.ExecuteAsync(async () =>
         {
-            using var session = _sessionFactory.OpenSession();
+            using var session = factory.OpenSession();
             using var transaction = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
             try
@@ -301,7 +250,7 @@ public class DatabaseService : IHostedService
             catch (Exception e)
             {
                 await transaction.RollbackAsync();
-                Log.Error($"Error committing transaction: {e}");
+                Log.Error($"Database transaction failed ({e.GetType().Name}).");
                 throw;
             }
         });

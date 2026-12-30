@@ -23,9 +23,10 @@ public partial class ConfigureCommand
         [Summary("category", "The category to move archived channels to")]
         SocketCategoryChannel category)
     {
+        await DeferAsync(ephemeral: true);
         GuildConfig guildConfig = await GetOrCreateConfig(Context.Guild);
         guildConfig.ArchiveCategoryId = category.Id;
         await database.UpsertAsync(guildConfig);
-        await RespondAsync($"Set '{category.Name}' as the archive category!");
+        await FollowupAsync($"Set '{category.Name}' as the archive category!", ephemeral: true);
     }
 }

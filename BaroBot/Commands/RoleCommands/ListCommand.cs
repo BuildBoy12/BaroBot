@@ -19,19 +19,20 @@ public partial class RoleCommand
     [SlashCommand("list", "Lists all available roles")]
     public async Task List()
     {
+        await DeferAsync(ephemeral: true);
         if (Context.Guild is null)
         {
-            await RespondAsync("This command must be ran in a server.");
+            await FollowupAsync("This command must be ran in a server.", ephemeral: true);
             return;
         }
 
         Embed? availableRoles = await AvailableRoles(Context.User);
         if (availableRoles == null)
         {
-            await RespondAsync("There are no toggleable roles available in this server.");
+            await FollowupAsync("There are no toggleable roles available in this server.", ephemeral: true);
             return;
         }
 
-        await RespondAsync(embed: availableRoles);
+        await FollowupAsync(embed: availableRoles, ephemeral: true);
     }
 }

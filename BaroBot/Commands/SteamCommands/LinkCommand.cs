@@ -8,7 +8,6 @@
 namespace BaroBot.Commands.SteamCommands;
 
 using System.Text.Json;
-using BaroBot.Database.Domain;
 using Discord.Interactions;
 
 public partial class SteamCommand
@@ -24,43 +23,27 @@ public partial class SteamCommand
         [Summary("id", "A SteamID64 or CustomURL")]
         string id,
         [Summary("auto-sync", "Enables automatic syncing to add roles when categories are created")]
-        bool autoSync = true)
+        bool autoSync = false)
     {
-        string? steamId = long.TryParse(id, out _) ? id : await ResolveVanityUrlAsync(id);
+        await DeferAsync(ephemeral: true);
+        string? steamId = ulong.TryParse(id, out ulong parsed) ? parsed.ToString() : await ResolveVanityUrlAsync(id);
         if (steamId is null)
         {
-            await RespondAsync("Unable to resolve the provided vanity url. Use your SteamID64 or a correct vanity.", ephemeral: true);
+            await FollowupAsync("Unable to resolve the provided vanity url. Use your SteamID64 or a correct vanity.", ephemeral: true);
             return;
         }
 
-        List<int>? knownGames = await _steamLinkService.GetOwnedGamesAsync(steamId);
-        if (knownGames is null)
-        {
-            await RespondAsync("Unable to get owned games. This is likely due to a private profile, invalid ID, or Steam API outage.", ephemeral: true);
-            return;
-        }
-
-        SteamLink? existingLink = await _database.FetchOneAsync<SteamLink>(x => x.UserId == Context.User.Id);
-        if (existingLink is not null)
-        {
-            existingLink.SteamId = steamId;
-            existingLink.KnownGames = knownGames;
-            existingLink.UpdateAutomatically = autoSync;
-            await _database.UpdateAsync(existingLink);
-            await RespondAsync("Successfully updated link!");
-            return;
-        }
-
-        SteamLink steamLink = new SteamLink(Context.User.Id, steamId, knownGames, autoSync);
-        steamLink.LastQueried = DateTime.UtcNow.Ticks;
-        await _database.SaveAsync(steamLink);
-        await RespondAsync("Successfully created link!");
+        var status = await _steamLinkService.LinkAsync(Context.Guild.Id, Context.User.Id, steamId, autoSync);
+        await FollowupAsync(status, ephemeral: true);
     }
 
     private async Task<string?> ResolveVanityUrlAsync(string vanityName)
     {
-        string url = $"https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key={_environmentConfig.SteamApiKey}&vanityurl={vanityName}";
-        HttpResponseMessage response = await Client.GetAsync(url);
+        if (string.IsNullOrWhiteSpace(_environmentConfig.SteamApiKey))
+            return null;
+
+        string url = $"https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key={Uri.EscapeDataString(_environmentConfig.SteamApiKey)}&vanityurl={Uri.EscapeDataString(vanityName)}";
+        using HttpResponseMessage response = await Client.GetAsync(url);
         response.EnsureSuccessStatusCode();
 
         string json = await response.Content.ReadAsStringAsync();

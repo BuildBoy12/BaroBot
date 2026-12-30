@@ -17,6 +17,9 @@ using Discord.WebSocket;
 /// Contains commands relating to the configuration of a specific guilds preferences.
 /// </summary>
 [CommandContextType(InteractionContextType.Guild)]
+[RequireContext(ContextType.Guild)]
+[DefaultMemberPermissions(GuildPermission.ManageGuild)]
+[RequireUserPermission(GuildPermission.ManageGuild)]
 [Group("configure", "Commands related to configuring a guilds preferences")]
 public partial class ConfigureCommand : InteractionModuleBase<SocketInteractionContext>
 {

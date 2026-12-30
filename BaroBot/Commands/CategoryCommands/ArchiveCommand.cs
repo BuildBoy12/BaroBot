@@ -7,6 +7,7 @@
 
 namespace BaroBot.Commands.CategoryCommands;
 
+using BaroBot.API;
 using BaroBot.Database.Domain;
 using Discord;
 using Discord.Interactions;
@@ -15,60 +16,62 @@ using Discord.WebSocket;
 public partial class CategoryCommand
 {
     /// <summary>
-    /// Archives the specified category.
+    /// Moves channels privately, then removes the old category and its dedicated role.
     /// </summary>
     /// <param name="socketCategory">The category to archive.</param>
+    /// <param name="confirm">The ID of the category to confirm the operation.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    [SlashCommand("archive", "Archives the specified category")]
-    public async Task Archive(SocketCategoryChannel socketCategory)
+    [SlashCommand("archive", "Privately archive a bot-created category and remove its original role")]
+    public async Task Archive(
+        [Summary("category", "Category to archive")] SocketCategoryChannel socketCategory,
+        [Summary("confirm", "Paste the source ID to confirm the move and original role deletion")] string confirm = "")
     {
-        Category? category = await GetCategory(socketCategory, Context.Guild);
-        if (category == null)
+        await DeferAsync(ephemeral: true);
+        var category = await GetCategory(socketCategory, Context.Guild);
+        var config = await _database.FetchOneAsync<GuildConfig>(x => x.GuildId == Context.Guild.Id);
+        if (category is null || !CanManageOwned(category))
         {
-            await RespondAsync("That category is not registered!");
+            await FollowupAsync("Check bot ownership, role hierarchy, and management access to the source and all children. Imports can only be unlinked.", ephemeral: true);
             return;
         }
 
-        GuildConfig? guildConfig = await _database.FetchOneAsync<GuildConfig>(config => config.GuildId == Context.Guild.Id);
-        if (guildConfig is null)
+        if (config is null || config.ArchiveCategoryId == socketCategory.Id ||
+            Context.Guild.GetCategoryChannel(config.ArchiveCategoryId) is not { } destination)
         {
-            guildConfig = new GuildConfig(Context.Guild);
-            await _database.SaveAsync(guildConfig);
-        }
-
-        if (guildConfig.ArchiveCategoryId == 0 ||
-            Context.Guild.GetCategoryChannel(guildConfig.ArchiveCategoryId) is not { } archiveCategory)
-        {
-            await RespondAsync("The archive category is not set.");
+            await FollowupAsync("Configure a different archive category first.", ephemeral: true);
             return;
         }
 
-        foreach (SocketGuildChannel channel in socketCategory.Channels)
+        if (Context.User is not SocketGuildUser caller || !GameRolePolicy.CanManageChannel(caller, destination))
         {
-            await channel.ModifyAsync(properties => properties.CategoryId = archiveCategory.Id);
-            await StripChannelPermissions(channel);
+            await FollowupAsync("Both you and the bot need access to manage the archive category and its permissions.", ephemeral: true);
+            return;
+        }
+
+        if (confirm != socketCategory.Id.ToString())
+        {
+            await FollowupAsync($"The archive replaces channel permissions and removes the original category and role. Repeat with confirm set to {socketCategory.Id}.", ephemeral: true);
+            return;
+        }
+
+        foreach (var channel in socketCategory.Channels.ToArray())
+        {
+            await channel.ModifyAsync(properties =>
+            {
+                properties.CategoryId = destination.Id;
+                properties.PermissionOverwrites = new List<Overwrite>
+                {
+                    new(Context.Guild.EveryoneRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Deny)),
+                    new(Context.Guild.CurrentUser.Id, PermissionTarget.User, new OverwritePermissions(viewChannel: PermValue.Allow)),
+                };
+            });
         }
 
         await socketCategory.DeleteAsync();
-        SocketRole? role = Context.Guild.GetRole(category.RoleId);
-        if (role is not null)
+        if (Context.Guild.GetRole(category.RoleId) is { } role)
             await role.DeleteAsync();
 
         await _database.DeleteAsync(category);
-        await RespondAsync($"Category {category.Name} has been archived.");
-    }
-
-    private static async Task StripChannelPermissions(SocketGuildChannel channel)
-    {
-        foreach (Overwrite permissionOverwrite in channel.PermissionOverwrites.ToList())
-        {
-            dynamic targetObject = permissionOverwrite.TargetType == PermissionTarget.Role
-                ? channel.Guild.GetRole(permissionOverwrite.TargetId)
-                : channel.Guild.GetUser(permissionOverwrite.TargetId);
-
-            await channel.RemovePermissionOverwriteAsync(targetObject);
-        }
-
-        await channel.AddPermissionOverwriteAsync(channel.Guild.EveryoneRole, new OverwritePermissions(viewChannel: PermValue.Deny));
+        await FollowupAsync("Archived the category.", ephemeral: true);
     }
 }

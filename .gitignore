@@ -373,3 +373,8 @@ _site/
 # Project generated files
 *.json
 *.db
+# Keep private runtime configuration out of source control.
+.env
+.env.*
+*.env
+artifacts/

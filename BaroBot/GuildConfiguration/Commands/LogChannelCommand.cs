@@ -8,6 +8,7 @@
 namespace BaroBot.GuildConfiguration.Commands;
 
 using BaroBot.Database.Domain;
+using BaroBot.Services;
 using Discord.Interactions;
 using Discord.WebSocket;
 
@@ -23,9 +24,16 @@ public partial class ConfigureCommand
         [Summary("channel", "The channel to send chat logs to")]
         SocketTextChannel textChannel)
     {
+        await DeferAsync(ephemeral: true);
+        if (!MessageLoggingService.ValidDestination(textChannel))
+        {
+            await FollowupAsync("Choose a text channel with an explicit everyone deny. Only the bot and server managers may have view allows. Give the bot send and embed permissions.", ephemeral: true);
+            return;
+        }
+
         GuildConfig guildConfig = await GetOrCreateConfig(Context.Guild);
         guildConfig.LogChannelId = textChannel.Id;
         await database.UpsertAsync(guildConfig);
-        await RespondAsync($"Set {textChannel.Mention} as the log channel!");
+        await FollowupAsync($"Set {textChannel.Mention} as the log channel!", ephemeral: true);
     }
 }

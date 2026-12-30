@@ -34,10 +34,11 @@ public partial class CategoryCommand
         [Summary("game-id", "The ID of the steam game this category is associated with")]
         int gameId = 0)
     {
+        await DeferAsync(ephemeral: true);
         Category? existingCategory = await GetCategory(name, Context.Guild);
         if (existingCategory != null)
         {
-            await RespondAsync("A category with that name already exists!");
+            await FollowupAsync("A category with that name already exists!", ephemeral: true);
             return;
         }
 
@@ -50,6 +51,7 @@ public partial class CategoryCommand
             {
                 new(Context.Guild.EveryoneRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Deny)),
                 new(restRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Allow)),
+                new(Context.Guild.CurrentUser.Id, PermissionTarget.User, new OverwritePermissions(viewChannel: PermValue.Allow)),
             };
         });
 
@@ -60,14 +62,14 @@ public partial class CategoryCommand
             {
                 new(Context.Guild.EveryoneRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Deny)),
                 new(restRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Allow)),
+                new(Context.Guild.CurrentUser.Id, PermissionTarget.User, new OverwritePermissions(viewChannel: PermValue.Allow)),
             };
         });
 
         Category category = new Category(restCategory, restRole, gameId);
         await _database.SaveAsync(category);
-        var savedCategory = await _database.FetchOneAsync<Category>(x => x.Id == category.Id);
-        await _eventDispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(savedCategory!));
+        await _eventDispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(category));
 
-        await RespondAsync($"Category '{name}' created!");
+        await FollowupAsync($"Category '{name}' created!", ephemeral: true);
     }
 }

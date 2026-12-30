@@ -47,10 +47,10 @@ public class StringCollectionJsonType<T> : IUserType
     }
 
     /// <inheritdoc />
-    public void NullSafeSet(DbCommand st, object? value, int index, ISessionImplementor session)
+    public void NullSafeSet(DbCommand cmd, object? value, int index, ISessionImplementor session)
     {
         var json = value == null ? null : JsonSerializer.Serialize((T)value);
-        NHibernateUtil.String.NullSafeSet(st, json, index, session);
+        NHibernateUtil.String.NullSafeSet(cmd, json, index, session);
     }
 
     /// <inheritdoc />

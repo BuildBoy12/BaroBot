@@ -2,6 +2,8 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BaroBot", "BaroBot\BaroBot.csproj", "{0E9A816C-97B4-4DF4-98DB-9BACF9E77043}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BaroBot.Tests", "BaroBot.Tests\BaroBot.Tests.csproj", "{C414AACF-9486-411C-9807-B45A3B8BA241}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -12,5 +14,9 @@ Global
 		{0E9A816C-97B4-4DF4-98DB-9BACF9E77043}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0E9A816C-97B4-4DF4-98DB-9BACF9E77043}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0E9A816C-97B4-4DF4-98DB-9BACF9E77043}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C414AACF-9486-411C-9807-B45A3B8BA241}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C414AACF-9486-411C-9807-B45A3B8BA241}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C414AACF-9486-411C-9807-B45A3B8BA241}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C414AACF-9486-411C-9807-B45A3B8BA241}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

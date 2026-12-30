@@ -7,6 +7,7 @@
 
 namespace BaroBot.Commands.RoleCommands;
 
+using BaroBot.API;
 using BaroBot.Database.Domain;
 using BaroBot.Services;
 using Discord;
@@ -34,10 +35,11 @@ public partial class RoleCommand : InteractionModuleBase<SocketInteractionContex
     private async Task<Embed?> AvailableRoles(SocketUser user)
     {
         IEnumerable<Category> categories = await _database.FetchAsync<Category>(category => category.GuildId == Context.Guild.Id);
-        if (!categories.Any())
+        Category[] enumerable = categories.Where(c => GameRolePolicy.Resolve(Context.Guild, c) is not null).ToArray();
+        if (enumerable.Length == 0)
             return null;
 
-        IOrderedEnumerable<Category> sortedCategories = categories.OrderBy(category => category.Name, StringComparer.OrdinalIgnoreCase);
+        IOrderedEnumerable<Category> sortedCategories = enumerable.OrderBy(category => category.Name, StringComparer.OrdinalIgnoreCase);
 
         IEnumerable<string> availableRoles = user is SocketGuildUser guildUser
             ? sortedCategories.Select(category => (guildUser.Roles.Any(role => role.Id == category.RoleId) ? '✅' : '❌') + " | " + category.Name)
@@ -45,7 +47,7 @@ public partial class RoleCommand : InteractionModuleBase<SocketInteractionContex
 
         return new EmbedBuilder()
             .WithTitle("Available Roles")
-            .WithDescription(string.Join(Environment.NewLine, availableRoles))
+            .WithDescription(MessageLoggingService.Fit(string.Join(Environment.NewLine, availableRoles)))
             .WithColor(Color.Red)
             .WithFooter("Use '/role toggle (name)' to add or remove a role")
             .Build();

@@ -19,7 +19,7 @@ using Microsoft.Extensions.Hosting;
 /// <summary>
 /// Handles the installation of slash commands.
 /// </summary>
-public class SlashCommandService : IHostedService
+public sealed class SlashCommandService : IHostedService
 {
     private readonly IServiceProvider _services;
     private readonly InteractionService _interactionService;
@@ -48,7 +48,6 @@ public class SlashCommandService : IHostedService
         Log.Info($"Registered {registeredModules.Count()} interaction modules");
 
         _client.InteractionCreated += HandleInteraction;
-        _client.Connected += OnConnected;
         _interactionService.SlashCommandExecuted += HandleSlashCommand;
         _interactionService.ContextCommandExecuted += HandleContextCommand;
         _interactionService.ComponentCommandExecuted += HandleComponentCommand;
@@ -60,7 +59,6 @@ public class SlashCommandService : IHostedService
     public Task StopAsync(CancellationToken cancellationToken)
     {
         _client.InteractionCreated -= HandleInteraction;
-        _client.Connected -= OnConnected;
         _interactionService.SlashCommandExecuted -= HandleSlashCommand;
         _interactionService.ContextCommandExecuted -= HandleContextCommand;
         _interactionService.ComponentCommandExecuted -= HandleComponentCommand;
@@ -81,12 +79,20 @@ public class SlashCommandService : IHostedService
             .ToDictionary(t => t.Target, t => t.ClassInstance);
     }
 
-    private static async Task SafeRespondAsync(IInteractionContext context, string? text = null, Embed? embed = null, bool ephemeral = false)
+    private static async Task ReportAsync(IInteractionContext context)
     {
-        if (context.Interaction.HasResponded)
-            await context.Interaction.FollowupAsync(text: text, embed: embed, ephemeral: ephemeral);
-        else
-            await context.Interaction.RespondAsync(text: text, embed: embed, ephemeral: ephemeral);
+        const string message = "I couldn't complete this command. Check permissions or try again later.";
+        try
+        {
+            if (context.Interaction.HasResponded)
+                await context.Interaction.FollowupAsync(message, ephemeral: true);
+            else
+                await context.Interaction.RespondAsync(message, ephemeral: true);
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"Could not respond to interaction {context.Interaction.Id}: {e.GetType().Name}");
+        }
     }
 
     private static async Task HandleServiceError(IInteractionContext context, IResult result)
@@ -94,8 +100,8 @@ public class SlashCommandService : IHostedService
         if (result.IsSuccess || result.Error == InteractionCommandError.UnknownCommand)
             return;
 
-        Log.Error(result.ErrorReason);
-        await SafeRespondAsync(context, embed: new EmbedBuilder().WithTitle("Error").WithDescription(result.ErrorReason).WithColor(Color.Red).WithCurrentTimestamp().Build());
+        Log.Error($"Interaction {context.Interaction.Id} failed ({result.Error}).");
+        await ReportAsync(context);
     }
 
     private async Task HandleInteraction(SocketInteraction interaction)
@@ -107,16 +113,10 @@ public class SlashCommandService : IHostedService
         }
         catch (Exception e)
         {
-            Log.Error(nameof(HandleInteraction) + ": " + e);
+            Log.Error($"Interaction {interaction.Id} threw {e.GetType().Name}.");
             if (interaction.Type == InteractionType.ApplicationCommand)
-                await SafeRespondAsync(context, embed: new EmbedBuilder().WithTitle("Error").WithDescription(e.Message).WithColor(Color.Red).WithCurrentTimestamp().Build());
+                await ReportAsync(context);
         }
-    }
-
-    private async Task OnConnected()
-    {
-        await _interactionService.RegisterCommandsGloballyAsync();
-        Log.Info($"Registered {_interactionService.SlashCommands.Count} slash commands");
     }
 
     private async Task HandleSlashCommand(SlashCommandInfo info, IInteractionContext context, IResult result)

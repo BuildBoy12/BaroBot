@@ -6,7 +6,6 @@
 // -----------------------------------------------------------------------
 
 using BaroBot;
-using BaroBot.API;
 using BaroBot.Events;
 using BaroBot.Services;
 using Discord;
@@ -34,23 +33,19 @@ void ConfigureServices(IServiceCollection serviceCollection)
                          GatewayIntents.MessageContent,
     });
 
-    try
-    {
-        serviceCollection.AddSingleton(client)
-            .AddSingleton(new InteractionService(client))
-            .AddSingleton<EnvironmentConfig>()
-            .AddSingleton<DatabaseService>()
-            .AddSingleton<SteamLinkService>()
-            .AddSingleton<IEventDispatcher, EventDispatcher>()
-            .AddHostedService(p => p.GetRequiredService<DatabaseService>())
-            .AddHostedService(p => p.GetRequiredService<SteamLinkService>())
-            .AddHostedService<MessageLoggingService>()
-            .AddHostedService<RentGeneratorService>()
-            .AddHostedService<SlashCommandService>()
-            .AddHostedService<StartupService>();
-    }
-    catch (Exception e)
-    {
-        Log.Error($"An error occured while initiating services!\n{e}");
-    }
+    serviceCollection.AddSingleton(client)
+        .AddSingleton(new InteractionService(client, new InteractionServiceConfig { DefaultRunMode = RunMode.Async }))
+        .AddSingleton<EnvironmentConfig>()
+        .AddSingleton<DatabaseService>()
+        .AddSingleton<SteamLinkService>()
+        .AddMemoryCache()
+        .AddSingleton<MessageCachingService>()
+        .AddSingleton<IEventDispatcher, EventDispatcher>()
+        .AddHostedService(p => p.GetRequiredService<DatabaseService>())
+        .AddHostedService(p => p.GetRequiredService<MessageCachingService>())
+        .AddHostedService(p => p.GetRequiredService<SteamLinkService>())
+        .AddHostedService<MessageLoggingService>()
+        .AddHostedService<RentGeneratorService>()
+        .AddHostedService<SlashCommandService>()
+        .AddHostedService<StartupService>();
 }
