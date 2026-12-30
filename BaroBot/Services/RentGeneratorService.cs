@@ -23,7 +23,12 @@ using Microsoft.Extensions.Hosting;
 public sealed class RentGeneratorService(DatabaseService database, DiscordSocketClient client) : BackgroundService
 {
     private static readonly OverwritePermissions DefaultPermissions = new(
-        viewChannel: PermValue.Allow, connect: PermValue.Allow, speak: PermValue.Allow, stream: PermValue.Allow);
+        viewChannel: PermValue.Allow,
+        manageChannel: PermValue.Allow,
+        connect: PermValue.Allow,
+        speak: PermValue.Allow,
+        moveMembers: PermValue.Allow,
+        stream: PermValue.Allow);
 
     private readonly Channel<bool> _ready = Channel.CreateBounded<bool>(1);
     private readonly SemaphoreSlim[] _gates = Enumerable.Range(0, 32).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
