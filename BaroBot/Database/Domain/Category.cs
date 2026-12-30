@@ -35,6 +35,8 @@ public class Category : IDatabaseEntity
     /// <param name="gameId">The id of the steam game.</param>
     public Category(RestCategoryChannel category, RestRole role, int gameId)
     {
+        BotOwned = true;
+        SelfAssignable = true;
         Name = category.Name;
         GuildId = category.GuildId;
         CategoryId = category.Id;
@@ -47,7 +49,7 @@ public class Category : IDatabaseEntity
     /// </summary>
     /// <param name="category">The created category.</param>
     /// <param name="role">The role correlated with the category.</param>
-    /// /// <param name="gameId">The id of the steam game.</param>
+    /// <param name="gameId">The id of the steam game.</param>
     public Category(SocketCategoryChannel category, IRole role, int gameId)
     {
         Name = category.Name;
@@ -56,6 +58,16 @@ public class Category : IDatabaseEntity
         RoleId = role.Id;
         GameId = gameId;
     }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the bot created this category and role.
+    /// </summary>
+    public virtual bool BotOwned { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether this is an explicitly approved game role.
+    /// </summary>
+    public virtual bool SelfAssignable { get; set; }
 
     /// <inheritdoc />
     public virtual Guid Id { get; set; }
@@ -125,6 +137,9 @@ public class Category : IDatabaseEntity
     /// <returns>A value indicating whether the category was successfully deleted.</returns>
     public virtual async Task<bool> DeleteAsync(DiscordSocketClient client)
     {
+        if (!BotOwned)
+            return false;
+
         SocketGuild? guild = client.GetGuild(GuildId);
         if (guild is null)
         {
@@ -141,7 +156,7 @@ public class Category : IDatabaseEntity
             return false;
         }
 
-        foreach (SocketGuildChannel channel in category.Channels)
+        foreach (SocketGuildChannel channel in category.Channels.ToArray())
             await channel.DeleteAsync();
 
         await category.DeleteAsync();

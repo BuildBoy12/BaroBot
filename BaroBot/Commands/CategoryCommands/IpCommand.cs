@@ -19,7 +19,7 @@ public partial class CategoryCommand
     private static readonly Regex DomainRegex = CompiledDomainRegex();
 
     /// <summary>
-    /// Removes a category that matches the supplied name.
+    /// Sets a category connection address.
     /// </summary>
     /// <param name="socketCategory">The category to assign the ip to..</param>
     /// <param name="connectionString">The IP or domain to set for the category.</param>
@@ -33,10 +33,11 @@ public partial class CategoryCommand
         [Summary("resolve-on-query", "Whether it should be resolved when it is queried.")]
         bool resolveOnQuery = false)
     {
+        await DeferAsync(ephemeral: true);
         Category? category = await GetCategory(socketCategory, Context.Guild);
         if (category == null)
         {
-            await RespondAsync("That category is not registered!");
+            await FollowupAsync("That category is not registered!", ephemeral: true);
             return;
         }
 
@@ -48,14 +49,14 @@ public partial class CategoryCommand
         }
         catch (SocketException)
         {
-            await RespondAsync("Unable to verify the given address.", ephemeral: true);
+            await FollowupAsync("Unable to verify the given address.", ephemeral: true);
             return;
         }
 
         category.Ip = ip;
         category.ResolveIpOnQuery = resolveOnQuery;
         await _database.UpsertAsync(category);
-        await RespondAsync($"Set {connectionString} as the connection to this categories server.", ephemeral: true);
+        await FollowupAsync($"Set {connectionString} as the connection to this categories server.", ephemeral: true);
     }
 
     [GeneratedRegex("^((?!-)[A-Za-z0-9-]{1,63}(?<!-)\\.)+[A-Za-z]{2,6}$", RegexOptions.Compiled)]

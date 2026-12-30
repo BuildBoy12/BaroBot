@@ -7,31 +7,18 @@
 
 namespace BaroBot.Commands.SteamCommands;
 
-using BaroBot.Database.Domain;
 using Discord.Interactions;
 
 public partial class SteamCommand
 {
-    private const string NotUpdatingResponse = "Roles **will not** be added when new categories are created.";
-    private const string UpdatingResponse = "Roles **will** be added when new categories are created.";
-
     /// <summary>
-    /// Toggles whether roles should be automatically added when categories are created.
+    /// Toggles this server's automatic game role preference.
     /// </summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    [SlashCommand("toggle", "Toggles the automatic addition of roles when categories are created")]
+    [SlashCommand("toggle", "Toggle automatic game roles in this server")]
     public async Task Toggle()
     {
-        SteamLink? existingLink = await _database.FetchOneAsync<SteamLink>(x => x.UserId == Context.User.Id);
-        if (existingLink is null)
-        {
-            await RespondAsync("No steam link found.");
-            return;
-        }
-
-        existingLink.UpdateAutomatically = !existingLink.UpdateAutomatically;
-        await _database.UpdateAsync(existingLink);
-
-        await RespondAsync(existingLink.UpdateAutomatically ? UpdatingResponse : NotUpdatingResponse);
+        await DeferAsync(ephemeral: true);
+        await FollowupAsync(await _steamLinkService.ToggleAsync(Context.Guild.Id, Context.User.Id), ephemeral: true);
     }
 }

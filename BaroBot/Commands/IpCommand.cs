@@ -36,39 +36,40 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
     [SlashCommand("ip", "Retrieves the ip for the game server of the category")]
     public async Task Execute()
     {
+        await DeferAsync();
         if (Context.Channel is not SocketGuildChannel guildChannel)
         {
-            await RespondAsync("This command must be executed in the target category.");
+            await FollowupAsync("This command must be executed in the target category.");
             return;
         }
 
         SocketCategoryChannel? categoryChannel = Context.Guild.CategoryChannels.FirstOrDefault(category => category.Channels.Any(channel => channel.Id == guildChannel.Id));
         if (categoryChannel is null)
         {
-            await RespondAsync("Unable to locate the target category.");
+            await FollowupAsync("Unable to locate the target category.");
             return;
         }
 
         Category? category = await _database.FetchOneAsync<Category>(category => category.CategoryId == categoryChannel.Id && category.GuildId == Context.Guild.Id);
         if (category is null)
         {
-            await RespondAsync("Unable to locate the target category.");
+            await FollowupAsync("Unable to locate the target category.");
             return;
         }
 
         if (category.Ip is null)
         {
-            await RespondAsync("An IP is not set for this category.");
+            await FollowupAsync("An IP is not set for this category.");
             return;
         }
 
         string? connectionString = await category.RetrieveIpAsync();
         if (string.IsNullOrEmpty(connectionString))
         {
-            await RespondAsync("Unable to resolve the current IP.");
+            await FollowupAsync("Unable to resolve the current IP.");
             return;
         }
 
-        await RespondAsync(connectionString);
+        await FollowupAsync(connectionString);
     }
 }

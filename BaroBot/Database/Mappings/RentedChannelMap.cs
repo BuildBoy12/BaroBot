@@ -13,17 +13,17 @@ using FluentNHibernate.Mapping;
 /// <summary>
 /// Maps the <see cref="RentedChannel"/> class.
 /// </summary>
-public class RentedChannelMap : ClassMap<RentedChannel>
+public sealed class RentedChannelMap : ClassMap<RentedChannel>
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="RentedChannelMap"/> class.
     /// </summary>
     public RentedChannelMap()
     {
+        Table(nameof(RentedChannel));
         Id(rentedChannel => rentedChannel.Id);
         Map(rentedChannel => rentedChannel.ChannelId);
         Map(rentedChannel => rentedChannel.GuildId);
         Map(rentedChannel => rentedChannel.OwnerId);
-        Table(nameof(RentedChannel));
     }
 }

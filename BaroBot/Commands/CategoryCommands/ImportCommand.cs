@@ -7,6 +7,7 @@
 
 namespace BaroBot.Commands.CategoryCommands;
 
+using BaroBot.API;
 using BaroBot.Database.Domain;
 using Discord;
 using Discord.Interactions;
@@ -20,6 +21,7 @@ public partial class CategoryCommand
     /// <param name="socketCategory">The category to import.</param>
     /// <param name="role">The role to correlate with the category.</param>
     /// <param name="gameId">The id of the steam game this category is associated with.</param>
+    /// <param name="selfAssign">Approve a safe, dedicated game role for self-service.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [SlashCommand("import", "Imports a preexisting category")]
     public async Task Import(
@@ -28,23 +30,35 @@ public partial class CategoryCommand
         [Summary("role", "The role to correlate with the category")]
         IRole role,
         [Summary("game-id", "The ID of the steam game this category is associated with")]
-        int gameId = 0)
+        int gameId = 0,
+        [Summary("self-assign", "Allow members and Steam sync to assign this game role")]
+        bool selfAssign = false)
     {
+        await DeferAsync(ephemeral: true);
         Category? category = await GetCategory(socketCategory, Context.Guild);
         if (category != null)
         {
-            await RespondAsync("That category is already registered!");
+            await FollowupAsync("That category is already registered!", ephemeral: true);
             return;
         }
 
         category = await GetCategory(role, Context.Guild);
         if (category != null)
         {
-            await RespondAsync("That role is already registered!");
+            await FollowupAsync("That role is already registered!", ephemeral: true);
             return;
         }
 
-        await _database.SaveAsync(new Category(socketCategory, role, gameId));
-        await RespondAsync($"Category '{socketCategory.Name}' imported!");
+        var imported = new Category(socketCategory, role, gameId) { SelfAssignable = selfAssign };
+        if (Context.User is not SocketGuildUser caller || Context.Guild.GetRole(role.Id) is not { } target ||
+            !GameRolePolicy.CanManage(Context.Guild, caller, target) ||
+            (selfAssign && GameRolePolicy.Resolve(Context.Guild, imported) is null))
+        {
+            await FollowupAsync("Choose a manageable role. Self-service requires a dedicated, unprivileged game role.", ephemeral: true);
+            return;
+        }
+
+        await _database.SaveAsync(imported);
+        await FollowupAsync($"Category '{socketCategory.Name}' imported!", ephemeral: true);
     }
 }

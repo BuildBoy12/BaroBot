@@ -39,6 +39,9 @@ public class SteamLink : IDatabaseEntity
     /// <inheritdoc />
     public virtual Guid Id { get; set; }
 
+    /// <summary>Gets or sets the consenting server. Zero is an inactive legacy link.</summary>
+    public virtual ulong GuildId { get; set; }
+
     /// <summary>
     /// Gets or sets the discord account id.
     /// </summary>
@@ -52,7 +55,7 @@ public class SteamLink : IDatabaseEntity
     /// <summary>
     /// Gets or sets the games the user is known to have.
     /// </summary>
-    public virtual List<int> KnownGames { get; set; } = new();
+    public virtual List<int>? KnownGames { get; set; } = new();
 
     /// <summary>
     /// Gets or sets the last time the games were queried, in UTC ticks.

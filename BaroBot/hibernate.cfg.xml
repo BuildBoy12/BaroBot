@@ -2,9 +2,9 @@
 <hibernate-configuration xmlns="urn:nhibernate-configuration-2.2">
     <session-factory>
         <property name="connection.provider">NHibernate.Connection.DriverConnectionProvider</property>
-        <property name="dialect">NHibernate.Dialect.MsSqlCeDialect</property>
-        <property name="connection.driver_class">NHibernate.Driver.MySqlConnector.MySqlConnectorDriver, NHibernate.Driver.MySqlConnector</property>
+        <property name="dialect">NHibernate.Dialect.MySQL8Dialect</property>
+        <property name="connection.driver_class">NHibernate.Driver.MySqlDataDriver</property>
 
-        <property name="show_sql">true</property>
+        <property name="show_sql">false</property>
     </session-factory>
 </hibernate-configuration>

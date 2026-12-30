@@ -14,18 +14,18 @@ using FluentNHibernate.Mapping;
 /// <summary>
 /// Maps the <see cref="GuildConfig"/> class.
 /// </summary>
-public class GuildConfigMap : ClassMap<GuildConfig>
+public sealed class GuildConfigMap : ClassMap<GuildConfig>
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="GuildConfigMap"/> class.
     /// </summary>
     public GuildConfigMap()
     {
+        Table(nameof(GuildConfig));
         Id(guildConfig => guildConfig.Id);
-        Map(guildConfig => guildConfig.GuildId);
+        Map(guildConfig => guildConfig.GuildId).Unique();
         Map(guildConfig => guildConfig.ArchiveCategoryId);
         Map(guildConfig => guildConfig.LogChannelId);
         Map(guildConfig => guildConfig.RentNames).CustomType<StringCollectionJsonType<List<string>>>();
-        Table(nameof(GuildConfig));
     }
 }

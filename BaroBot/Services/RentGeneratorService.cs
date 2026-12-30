@@ -7,197 +7,228 @@
 
 namespace BaroBot.Services;
 
+using System.Threading.Channels;
 using BaroBot.API;
 using BaroBot.Database.Domain;
 using Discord;
-using Discord.Rest;
+using Discord.Net;
 using Discord.WebSocket;
 using Microsoft.Extensions.Hosting;
 
 /// <summary>
-/// Manages channel renting.
+/// Creates rooms on actual joins and reconciles only available guilds.
 /// </summary>
-public class RentGeneratorService : IHostedService
+/// <param name="database">The instance of <see cref="DatabaseService"/> containing the database instance.</param>
+/// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
+public sealed class RentGeneratorService(DatabaseService database, DiscordSocketClient client) : BackgroundService
 {
     private static readonly OverwritePermissions DefaultPermissions = new(
-        viewChannel: PermValue.Allow,
-        manageChannel: PermValue.Allow,
-        connect: PermValue.Allow,
-        speak: PermValue.Allow,
-        moveMembers: PermValue.Allow,
-        manageRoles: PermValue.Allow,
-        stream: PermValue.Allow);
+        viewChannel: PermValue.Allow, connect: PermValue.Allow, speak: PermValue.Allow, stream: PermValue.Allow);
 
-    private readonly Random _random = new();
-    private readonly DiscordSocketClient _client;
-    private readonly DatabaseService _database;
+    private readonly Channel<bool> _ready = Channel.CreateBounded<bool>(1);
+    private readonly SemaphoreSlim[] _gates = Enumerable.Range(0, 32).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="RentGeneratorService"/> class.
-    /// </summary>
-    /// <param name="database">The instance of <see cref="DatabaseService"/> containing the database instance.</param>
-    /// <param name="client">An instance of the <see cref="DiscordSocketClient"/> class.</param>
-    public RentGeneratorService(DatabaseService database, DiscordSocketClient client)
+    /// <inheritdoc />
+    public override async Task StartAsync(CancellationToken cancellationToken)
     {
-        _client = client;
-        _database = database;
+        await base.StartAsync(cancellationToken);
+        client.Ready += OnReady;
+        client.GuildAvailable += OnGuildAvailable;
+        client.UserVoiceStateUpdated += OnUserVoiceStateUpdated;
+        client.ChannelDestroyed += OnChannelDestroyed;
     }
 
     /// <inheritdoc />
-    public Task StartAsync(CancellationToken cancellationToken)
+    public override Task StopAsync(CancellationToken cancellationToken)
     {
-        _client.Ready += OnReady;
-        _client.UserVoiceStateUpdated += OnUserVoiceStateUpdated;
-        _client.ChannelDestroyed += OnChannelDestroyed;
-        _client.ChannelUpdated += ChannelUpdated;
-
-        Log.Info("Started RentGenerator Service");
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public Task StopAsync(CancellationToken cancellationToken)
-    {
-        _client.Ready -= OnReady;
-        _client.UserVoiceStateUpdated -= OnUserVoiceStateUpdated;
-        _client.ChannelDestroyed -= OnChannelDestroyed;
-        _client.ChannelUpdated -= ChannelUpdated;
-
-        Log.Info("Stopped RentGenerator Service");
-        return Task.CompletedTask;
+        client.Ready -= OnReady;
+        client.GuildAvailable -= OnGuildAvailable;
+        client.UserVoiceStateUpdated -= OnUserVoiceStateUpdated;
+        client.ChannelDestroyed -= OnChannelDestroyed;
+        _ready.Writer.TryComplete();
+        return base.StopAsync(cancellationToken);
     }
 
     /// <summary>
-    /// Cleans up any generators that have been deleted.
+    /// Determines whether a user has joined, left, or switched voice channels.
     /// </summary>
-    private async Task OnReady()
-    {
-        foreach (RentGenerator rentGenerator in await _database.FetchAsync<RentGenerator>())
-        {
-            SocketGuild? guild = _client.GetGuild(rentGenerator.GuildId);
-            if (guild?.GetChannel(rentGenerator.ChannelId) == null)
-                await _database.DeleteAsync(rentGenerator);
-        }
+    /// <param name="oldId">The ID of the previous voice channel, or <see langword="null"/> if disconnected.</param>
+    /// <param name="newId">The ID of the current voice channel, or <see langword="null"/> if disconnected.</param>
+    /// <returns>
+    /// <see langword="true"/> if the voice channel has changed, or <see langword="false"/> otherwise.
+    /// </returns>
+    internal static bool ChangedChannel(ulong? oldId, ulong? newId) => oldId != newId;
 
-        foreach (RentedChannel rentedChannel in await _database.FetchAsync<RentedChannel>())
+    /// <inheritdoc />
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await foreach (var signal in _ready.Reader.ReadAllAsync(stoppingToken))
         {
-            SocketGuild? guild = _client.GetGuild(rentedChannel.GuildId);
-            if (guild?.GetChannel(rentedChannel.ChannelId) is not SocketVoiceChannel channel)
+            await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+            try
             {
-                await _database.DeleteAsync(rentedChannel);
-                continue;
+                foreach (var row in await database.FetchAsync<RentGenerator>())
+                    await ReconcileAsync(row.GuildId, row.ChannelId, false, stoppingToken);
+                foreach (var row in await database.FetchAsync<RentedChannel>())
+                    await ReconcileAsync(row.GuildId, row.ChannelId, true, stoppingToken);
             }
-
-            if (channel.ConnectedUsers.Count != 0)
-                continue;
-
-            await _database.DeleteAsync(rentedChannel);
-            await channel.DeleteAsync();
-        }
-    }
-
-    private async Task OnUserVoiceStateUpdated(SocketUser user, SocketVoiceState oldState, SocketVoiceState newState)
-    {
-        if (oldState.VoiceChannel != null)
-        {
-            RentedChannel? rentedChannel = await _database.FetchOneAsync<RentedChannel>(rentedChannel => rentedChannel.ChannelId == oldState.VoiceChannel.Id);
-            if (rentedChannel != null && oldState.VoiceChannel.ConnectedUsers.Count == 0)
+            catch (Exception e) when (!stoppingToken.IsCancellationRequested)
             {
-                await oldState.VoiceChannel.DeleteAsync();
-                await _database.DeleteAsync(rentedChannel);
+                Log.Error($"Voice reconciliation failed ({e.GetType().Name}).");
             }
         }
+    }
 
-        if (newState.VoiceChannel != null)
+    private Task OnGuildAvailable(SocketGuild guild) => OnReady();
+
+    private Task OnReady()
+    {
+        // Multiple ready notifications only need one reconciliation pass.
+        _ready.Writer.TryWrite(true);
+        return Task.CompletedTask;
+    }
+
+    private async Task ReconcileAsync(ulong guildId, ulong channelId, bool rental, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (client.GetGuild(guildId) is not { IsSynced: true } guild || !((IGuild)guild).Available)
+            return;
+
+        try
         {
-            RentGenerator? rentGenerator = await _database.FetchOneAsync<RentGenerator>(rentGenerator => rentGenerator.ChannelId == newState.VoiceChannel.Id);
-            if (rentGenerator != null)
-                await GenerateChannel(user, newState.VoiceChannel);
+            if (guild.GetChannel(channelId) is SocketVoiceChannel voice)
+            {
+                if (rental)
+                    await RemoveEmptyAsync(voice);
+                return;
+            }
+
+            // Missing from the socket cache is inconclusive. Keep the record unless
+            // Discord confirms the channel is gone or sends ChannelDestroyed.
+            await client.Rest.GetChannelAsync(channelId, new RequestOptions { CancelToken = token });
+        }
+        catch (HttpException e) when (e.DiscordCode == DiscordErrorCode.UnknownChannel)
+        {
+            await database.ForgetVoiceChannelAsync(guildId, channelId);
+        }
+        catch (Exception e) when (!token.IsCancellationRequested)
+        {
+            Log.Warn($"Skipped voice cleanup for {channelId} ({e.GetType().Name}).");
         }
     }
 
-    private async Task OnChannelDestroyed(SocketChannel socketChannel)
+    private async Task OnUserVoiceStateUpdated(SocketUser user, SocketVoiceState before, SocketVoiceState after)
     {
-        RentGenerator? rentGenerator = await _database.FetchOneAsync<RentGenerator>(rentGenerator => rentGenerator.ChannelId == socketChannel.Id);
-        if (rentGenerator != null)
-            await _database.DeleteAsync(rentGenerator);
+        if (!ChangedChannel(before.VoiceChannel?.Id, after.VoiceChannel?.Id))
+            return;
 
-        RentedChannel? rentedChannel = await _database.FetchOneAsync<RentedChannel>(rentedChannel => rentedChannel.ChannelId == socketChannel.Id);
-        if (rentedChannel is not null)
-            await _database.DeleteAsync(rentedChannel);
+        if (before.VoiceChannel is { } previous)
+        {
+            try
+            {
+                await RemoveEmptyAsync(previous);
+            }
+            catch (Exception e)
+            {
+                Log.Warn($"Could not clean room {previous.Id} ({e.GetType().Name}).");
+            }
+        }
+
+        if (user.IsBot || after.VoiceChannel is not { } next || !((IGuild)next.Guild).Available)
+            return;
+
+        var gate = _gates[(int)(user.Id % (ulong)_gates.Length)];
+        await gate.WaitAsync();
+        try
+        {
+            var generator = await database.FetchOneAsync<RentGenerator>(g => g.GuildId == next.Guild.Id && g.ChannelId == next.Id);
+            if (generator is not null && next.Guild.GetUser(user.Id) is { } member && member.VoiceChannel?.Id == next.Id)
+                await GenerateAsync(member, next);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Rental generation failed in {next.Id} ({e.GetType().Name}).");
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
-    private async Task ChannelUpdated(SocketChannel original, SocketChannel updated)
+    private async Task OnChannelDestroyed(SocketChannel channel)
     {
-        if (original is not SocketVoiceChannel || updated is not SocketVoiceChannel updatedVoiceChannel)
+        if (channel is not SocketVoiceChannel voice)
             return;
 
-        RentedChannel? rentedChannel = await _database.FetchOneAsync<RentedChannel>(rentedChannel => rentedChannel.ChannelId == updatedVoiceChannel.Id);
-        if (rentedChannel == null)
-            return;
-
-        foreach (Overwrite permissionOverwrite in updatedVoiceChannel.PermissionOverwrites.ToList())
+        try
         {
-            dynamic targetObject = permissionOverwrite.TargetType == PermissionTarget.Role
-                ? updatedVoiceChannel.Guild.GetRole(permissionOverwrite.TargetId)
-                : updatedVoiceChannel.Guild.GetUser(permissionOverwrite.TargetId);
+            await database.ForgetVoiceChannelAsync(voice.Guild.Id, voice.Id);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Voice cleanup failed for {voice.Id} ({e.GetType().Name}).");
+        }
+    }
 
-            if (updatedVoiceChannel.GetPermissionOverwrite(targetObject) is not OverwritePermissions permissions)
+    private async Task RemoveEmptyAsync(SocketVoiceChannel channel)
+    {
+        if (!((IGuild)channel.Guild).Available || channel.ConnectedUsers.Count != 0)
+            return;
+
+        var gate = _gates[(int)(channel.Id % (ulong)_gates.Length)];
+        await gate.WaitAsync();
+        try
+        {
+            var row = await database.FetchOneAsync<RentedChannel>(x => x.ChannelId == channel.Id && x.GuildId == channel.Guild.Id);
+            if (row is null || !((IGuild)channel.Guild).Available ||
+                channel.Guild.GetVoiceChannel(channel.Id) is not { } live || live.ConnectedUsers.Count != 0)
                 return;
 
-            if (permissionOverwrite.Permissions.DeafenMembers == PermValue.Allow ||
-                permissionOverwrite.Permissions.MentionEveryone == PermValue.Allow ||
-                permissionOverwrite.Permissions.MuteMembers == PermValue.Allow ||
-                permissionOverwrite.Permissions.ManageWebhooks == PermValue.Allow ||
-                permissionOverwrite.Permissions.CreateInstantInvite == PermValue.Allow)
+            try
             {
-                await updatedVoiceChannel.AddPermissionOverwriteAsync(targetObject, permissions.Modify(
-                    deafenMembers: PermValue.Inherit,
-                    mentionEveryone: PermValue.Inherit,
-                    muteMembers: PermValue.Inherit,
-                    manageWebhooks: PermValue.Inherit,
-                    createInstantInvite: PermValue.Inherit));
+                await live.DeleteAsync();
             }
+            catch (HttpException e) when (e.DiscordCode == DiscordErrorCode.UnknownChannel) { }
+            await database.ForgetVoiceChannelAsync(row.GuildId, row.ChannelId);
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
-    private async Task GenerateChannel(SocketUser socketUser, IVoiceChannel voiceChannel)
+    private async Task GenerateAsync(SocketGuildUser member, SocketVoiceChannel generator)
     {
-        if (voiceChannel.Guild is not SocketGuild guild)
+        var guild = generator.Guild;
+        var config = await database.FetchOneAsync<GuildConfig>(c => c.GuildId == guild.Id) ?? new GuildConfig(guild);
+        var names = config.RentNames;
+        string template = names is { Count: > 0 } ? names[Random.Shared.Next(names.Count)] : "{0}'s Room";
+        string name = template.Replace("{0}", member.DisplayName);
+        var room = await guild.CreateVoiceChannelAsync(name, properties =>
         {
-            Log.Error("[RGS] Unable to find guild!");
-            return;
-        }
-
-        SocketGuildUser guildUser = guild.GetUser(socketUser.Id);
-        if (guildUser == null)
-        {
-            Log.Error("[RGS] Unable to find guild user!");
-            return;
-        }
-
-        GuildConfig? guildConfig = await _database.FetchOneAsync<GuildConfig>(config => config.GuildId == guild.Id);
-        if (guildConfig is null)
-        {
-            guildConfig = new GuildConfig(guild);
-            await _database.SaveAsync(guildConfig);
-        }
-
-        string name = guildConfig.RentNames.Count > 0
-            ? guildConfig.RentNames[_random.Next(guildConfig.RentNames.Count)]
-            : "{0}'s Channel";
-
-        string formattedName = string.Format(name, guildUser.DisplayName);
-
-        RestVoiceChannel rentedVoiceChannel = await guild.CreateVoiceChannelAsync(formattedName, channel =>
-        {
-            channel.CategoryId = voiceChannel.CategoryId;
-            channel.Position = voiceChannel.Position;
-            channel.PermissionOverwrites = voiceChannel.PermissionOverwrites.ToList();
+            properties.CategoryId = generator.CategoryId;
+            properties.Position = generator.Position;
+            properties.PermissionOverwrites = generator.PermissionOverwrites.ToList();
         });
 
-        await guildUser.ModifyAsync(properties => properties.Channel = rentedVoiceChannel);
-        await rentedVoiceChannel.AddPermissionOverwriteAsync(socketUser, DefaultPermissions);
-        await _database.SaveAsync(new RentedChannel(rentedVoiceChannel, socketUser));
+        try
+        {
+            await database.SaveAsync(new RentedChannel(room, member));
+            await room.AddPermissionOverwriteAsync(member, DefaultPermissions);
+            if (member.VoiceChannel?.Id != generator.Id)
+                throw new InvalidOperationException("The member already left the generator.");
+            await member.ModifyAsync(properties => properties.Channel = room);
+        }
+        catch
+        {
+            // Compensate only for the room created by this request.
+            if (((IGuild)guild).Available && guild.GetVoiceChannel(room.Id) is { ConnectedUsers.Count: 0 })
+            {
+                await room.DeleteAsync();
+                await database.ForgetVoiceChannelAsync(guild.Id, room.Id);
+            }
+
+            throw;
+        }
     }
 }
