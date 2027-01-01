@@ -19,7 +19,7 @@ public partial class RoleCommand
     /// Adds or removes the specified role from a user.
     /// </summary>
     /// <param name="role">The role to toggle.</param>
-    /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [SlashCommand("toggle", "Adds or removes a role")]
     public async Task Toggle([Summary("role", "The role to add or remove")] IRole role)
     {

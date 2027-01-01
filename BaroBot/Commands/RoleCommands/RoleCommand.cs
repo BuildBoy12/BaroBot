@@ -32,6 +32,11 @@ public partial class RoleCommand : InteractionModuleBase<SocketInteractionContex
         _database = database;
     }
 
+    /// <summary>
+    /// Builds the list of approved game roles, marking the roles a guild member already has.
+    /// </summary>
+    /// <param name="user">The user requesting the list.</param>
+    /// <returns>A task that returns the role list embed or <see langword="null"/> if no role qualifies.</returns>
     private async Task<Embed?> AvailableRoles(SocketUser user)
     {
         IEnumerable<Category> categories = await _database.FetchAsync<Category>(category => category.GuildId == Context.Guild.Id);

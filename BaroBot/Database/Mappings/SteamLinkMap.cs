@@ -31,6 +31,6 @@ public sealed class SteamLinkMap : ClassMap<SteamLink>
             .CustomSqlType("TEXT");
 
         Map(steamLink => steamLink.LastQueried);
-        Map(steamLink => steamLink.UpdateAutomatically);
+        Map(steamLink => steamLink.UpdateAutomatically).CustomSqlType("TINYINT(1)");
     }
 }

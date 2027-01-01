@@ -31,7 +31,7 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
     /// <summary>
     /// Handles execution of the ip command.
     /// </summary>
-    /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [RequireContext(ContextType.Guild)]
     [SlashCommand("ip", "Retrieves the ip for the game server of the category")]
     public async Task Execute()
@@ -51,7 +51,7 @@ public class IpCommand : InteractionModuleBase<SocketInteractionContext>
         }
 
         Category? category = await _database.FetchOneAsync<Category>(category => category.CategoryId == categoryChannel.Id && category.GuildId == Context.Guild.Id);
-        if (category is null)
+        if (category is null || category.PendingAction is not null)
         {
             await FollowupAsync("Unable to locate the target category.");
             return;

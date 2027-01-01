@@ -7,8 +7,6 @@
 
 namespace BaroBot.Commands.CategoryCommands;
 
-using BaroBot.API;
-using BaroBot.Database.Domain;
 using Discord.Interactions;
 using Discord.WebSocket;
 
@@ -25,47 +23,6 @@ public partial class CategoryCommand
         [Summary("category", "The category to remove")] SocketCategoryChannel socketCategory,
         [Summary("confirm", "Paste the category ID to confirm deleting the category, all children and role")] string confirm = "")
     {
-        await DeferAsync(ephemeral: true);
-        await RemoveCore(await GetCategory(socketCategory, Context.Guild), confirm);
+        await CleanupAsync(socketCategory.Id, "remove", confirm, false);
     }
-
-    private async Task RemoveCore(Category? category, string confirm)
-    {
-        if (category is null)
-        {
-            await FollowupAsync("That category is not registered.", ephemeral: true);
-            return;
-        }
-
-        if (!category.BotOwned)
-        {
-            await _database.DeleteAsync(category);
-            await FollowupAsync("Unlinked the registration. The Discord category, channels and role were kept.", ephemeral: true);
-            return;
-        }
-
-        if (confirm != category.CategoryId.ToString())
-        {
-            await FollowupAsync($"This will delete {category.Name}, every child channel and its role. Check the contents, then repeat with confirm set to {category.CategoryId}.", ephemeral: true);
-            return;
-        }
-
-        if (!CanManageOwned(category) || !await category.DeleteAsync(_client))
-        {
-            await FollowupAsync("Check ownership, channel permissions and the role hierarchy.", ephemeral: true);
-            return;
-        }
-
-        await _database.DeleteAsync(category);
-        await FollowupAsync("Removed the category.", ephemeral: true);
-    }
-
-    private bool CanManageOwned(Category category) =>
-        category.BotOwned && category.GuildId == Context.Guild.Id &&
-        Context.User is SocketGuildUser caller &&
-        GameRolePolicy.ResolveOwned(Context.Guild, category) is { } role &&
-        GameRolePolicy.CanManage(Context.Guild, caller, role) &&
-        Context.Guild.GetCategoryChannel(category.CategoryId) is { } parent &&
-        GameRolePolicy.CanManageChannel(caller, parent) &&
-        parent.Channels.All(child => GameRolePolicy.CanManageChannel(caller, child));
 }

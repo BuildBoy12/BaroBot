@@ -1,28 +1,58 @@
-# This workflow will build a .NET project
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
-
 name: .NET
 
 on:
   push:
-    branches: [ "main", "dev" ]
+    branches: [main, dev]
   pull_request:
-    branches: [ "main", "dev" ]
+    branches: [main, dev]
+
+permissions:
+  contents: read
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: barobot_tests
+          MYSQL_USER: barobot_test
+          MYSQL_PASSWORD: ci_ephemeral
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s --health-timeout=5s --health-retries=12
     steps:
-    - uses: actions/checkout@v3
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v3
-      with:
-        dotnet-version: 11.0.x
-    - name: Restore dependencies
-      run: dotnet restore
-    - name: Build
-      run: dotnet build --no-restore
-    - name: Test
-      run: dotnet test --no-build --verbosity normal
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - name: Restore
+        run: dotnet restore BaroBot.sln
+      - name: Build and enforce enabled StyleCop rules
+        shell: bash
+        env:
+          DOTNET_CLI_UI_LANGUAGE: en-US
+        run: |
+          set -eo pipefail
+          dotnet build BaroBot.sln -c Release --no-restore -p:RunAnalyzers=true -p:RunAnalyzersDuringBuild=true -warnaserror:AD0001,CS1570,CS1571,CS1572,CS1573,CS1591 | tee "$RUNNER_TEMP/build.log"
+          if grep -Eq 'warning (SA|SX)[0-9]{4}:' "$RUNNER_TEMP/build.log"; then
+            echo "::error::Resolve the StyleCop diagnostics listed above."
+            exit 1
+          fi
+      - name: Run unit and disposable MySQL integration tests
+        env:
+          BAROBOT_RUN_MYSQL_TESTS: "1"
+          BAROBOT_DATABASE_NAME: barobot_tests
+          BAROBOT_DATABASE_IP: 127.0.0.1
+          BAROBOT_DATABASE_PORT: ${{ job.services.mysql.ports[3306] }}
+          BAROBOT_DATABASE_USER: barobot_test
+          BAROBOT_DATABASE_PASSWORD: ci_ephemeral
+          BAROBOT_SCHEMA_MODE: update
+        run: dotnet test BaroBot.Tests/BaroBot.Tests.csproj -c Release --no-build --verbosity normal

@@ -7,11 +7,9 @@
 
 namespace BaroBot.GuildConfiguration.Commands;
 
-using BaroBot.Database.Domain;
 using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
-using Discord.WebSocket;
 
 /// <summary>
 /// Contains commands relating to the configuration of a specific guilds preferences.
@@ -28,21 +26,9 @@ public partial class ConfigureCommand : InteractionModuleBase<SocketInteractionC
     /// <summary>
     /// Initializes a new instance of the <see cref="ConfigureCommand"/> class.
     /// </summary>
-    /// <param name="database">An instance of the <see cref="DatabaseService"/> collection.</param>
+    /// <param name="database">The service that stores guild configuration changes.</param>
     public ConfigureCommand(DatabaseService database)
     {
         this.database = database;
-    }
-
-    private async Task<GuildConfig> GetOrCreateConfig(SocketGuild guild)
-    {
-        GuildConfig? guildConfig = await database.FetchOneAsync<GuildConfig>(config => config.GuildId == guild.Id);
-        if (guildConfig is null)
-        {
-            guildConfig = new GuildConfig(guild);
-            await database.SaveAsync(guildConfig);
-        }
-
-        return guildConfig;
     }
 }

@@ -8,6 +8,7 @@
 namespace BaroBot.GuildConfiguration.Commands;
 
 using BaroBot.Database.Domain;
+using BaroBot.Services;
 using Discord.Interactions;
 using Discord.WebSocket;
 
@@ -24,9 +25,16 @@ public partial class ConfigureCommand
         SocketCategoryChannel category)
     {
         await DeferAsync(ephemeral: true);
-        GuildConfig guildConfig = await GetOrCreateConfig(Context.Guild);
-        guildConfig.ArchiveCategoryId = category.Id;
-        await database.UpsertAsync(guildConfig);
+        using var lease = await DiscordCreation.EnterGuildAsync(Context.Guild.Id);
+        var registration = await database.FetchOneAsync<Category>(
+            row => row.GuildId == Context.Guild.Id && row.CategoryId == category.Id);
+        if (!CategoryCleanup.AllowsDestination(registration))
+        {
+            await FollowupAsync("Use a dedicated archive outside managed game categories.", ephemeral: true);
+            return;
+        }
+
+        await database.SetDestinationAsync(Context.Guild.Id, DatabaseService.Destination.Archive, category.Id);
         await FollowupAsync($"Set '{category.Name}' as the archive category!", ephemeral: true);
     }
 }

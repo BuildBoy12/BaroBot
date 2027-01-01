@@ -8,18 +8,16 @@
 namespace BaroBot.Commands;
 
 using BaroBot.API;
+using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
-using Discord.Rest;
 
 /// <summary>
 /// Contains the help command.
 /// </summary>
-public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
+/// <param name="catalog">The commands registered globally or in the configured test guild.</param>
+public class HelpCommand(CommandCatalog catalog) : InteractionModuleBase<SocketInteractionContext>
 {
-    private readonly Dictionary<IApplicationCommand, Embed> _cachedEmbeds = new();
-    private List<RestGlobalCommand>? _commands;
-
     /// <summary>
     /// Handles execution of the help command.
     /// </summary>
@@ -30,34 +28,39 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
     {
         await DeferAsync();
 
-        _commands ??= await GenerateCommandCache();
+        var commands = catalog.For(Context.Guild?.Id);
+        if (commands is null || commands.Count == 0)
+        {
+            await FollowupAsync("No commands are registered here yet. Try again shortly.");
+            return;
+        }
+
         if (string.IsNullOrEmpty(commandName))
         {
             await FollowupAsync(embed: new EmbedBuilder()
                 .WithTitle("Available Commands")
-                .WithDescription(string.Join(Environment.NewLine, _commands.Select(command => $"{command.Name.Bold()} - {command.Description}")))
+                .WithDescription(string.Join(Environment.NewLine, commands.Select(command => $"{command.Name.Bold()} - {command.Description}")))
                 .WithColor(Color.DarkRed)
                 .Build());
 
             return;
         }
 
-        IApplicationCommand? command = _commands.FirstOrDefault(command => string.Equals(command.Name, commandName, StringComparison.OrdinalIgnoreCase));
+        IApplicationCommand? command = commands.FirstOrDefault(command => string.Equals(command.Name, commandName, StringComparison.OrdinalIgnoreCase));
         if (command is null)
         {
             await FollowupAsync("Could not find the specified command.");
             return;
         }
 
-        if (!_cachedEmbeds.TryGetValue(command, out Embed? embed))
-        {
-            embed = BuildHelpForCommand(command);
-            _cachedEmbeds.Add(command, embed);
-        }
-
-        await FollowupAsync(embed: embed);
+        await FollowupAsync(embed: BuildHelpForCommand(command));
     }
 
+    /// <summary>
+    /// Builds a help embed for a registered command.
+    /// </summary>
+    /// <param name="command">The command whose description and options to display.</param>
+    /// <returns>An embed containing the command name, description and usage examples.</returns>
     private static Embed BuildHelpForCommand(IApplicationCommand command)
     {
         return new EmbedBuilder()
@@ -67,10 +70,15 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
             .Build();
     }
 
-    private static IEnumerable<string> GetUsages(IEnumerable<IApplicationCommandOption> options)
+    /// <summary>
+    /// Formats nested subcommands and distinguishes required arguments from optional arguments.
+    /// </summary>
+    /// <param name="options">The options at the current level, or <see langword="null"/> when absent.</param>
+    /// <returns>Usage fragments in registration order, with nested options appended to their parent.</returns>
+    private static IEnumerable<string> GetUsages(IEnumerable<IApplicationCommandOption>? options)
     {
         if (options is null)
-            throw new ArgumentNullException(nameof(options));
+            yield break;
 
         foreach (IApplicationCommandOption option in options)
         {
@@ -80,7 +88,7 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
                     ? $"<{option.Name}>"
                     : $"[{option.Name}]";
 
-            if (option.Options.Count == 0)
+            if (option.Options is not { Count: > 0 })
             {
                 yield return name;
                 continue;
@@ -88,13 +96,5 @@ public class HelpCommand : InteractionModuleBase<SocketInteractionContext>
 
             yield return $"{name} {string.Join(' ', GetUsages(option.Options))}";
         }
-    }
-
-    private async Task<List<RestGlobalCommand>> GenerateCommandCache()
-    {
-        IReadOnlyCollection<RestGlobalCommand> allCommands = await Context.Client.Rest.GetGlobalApplicationCommands();
-        List<RestGlobalCommand> commandList = allCommands.ToList();
-        commandList.Sort((command1, command2) => string.Compare(command1.Name, command2.Name, StringComparison.OrdinalIgnoreCase));
-        return commandList;
     }
 }

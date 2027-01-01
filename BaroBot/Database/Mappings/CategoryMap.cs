@@ -21,15 +21,18 @@ public sealed class CategoryMap : ClassMap<Category>
     public CategoryMap()
     {
         Table(nameof(Category));
+        DynamicUpdate();
         Id(category => category.Id);
-        Map(category => category.Name).Not.Nullable();
-        Map(category => category.BotOwned).Not.Nullable().Default("0");
-        Map(category => category.SelfAssignable).Not.Nullable().Default("0");
-        Map(category => category.GuildId);
+        Version(category => category.Revision).Column("Revision").Not.Nullable();
+        Map(category => category.PendingAction).CustomSqlType("TEXT");
+        Map(category => category.GuildId).UniqueKey("UX_Category_Guild_Name");
+        Map(category => category.Name).Not.Nullable().UniqueKey("UX_Category_Guild_Name");
+        Map(category => category.BotOwned).CustomSqlType("TINYINT(1)").Not.Nullable().Default("0");
+        Map(category => category.SelfAssignable).CustomSqlType("TINYINT(1)").Not.Nullable().Default("0");
         Map(category => category.CategoryId).Unique();
         Map(category => category.RoleId).Unique();
         Map(category => category.Ip);
-        Map(category => category.ResolveIpOnQuery);
+        Map(category => category.ResolveIpOnQuery).CustomSqlType("TINYINT(1)");
         Map(category => category.GameId);
     }
 }

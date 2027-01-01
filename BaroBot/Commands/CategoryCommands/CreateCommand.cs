@@ -8,10 +8,9 @@
 namespace BaroBot.Commands.CategoryCommands;
 
 using BaroBot.Database.Domain;
-using BaroBot.Events.Events;
+using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
-using Discord.Rest;
 
 public partial class CategoryCommand
 {
@@ -21,7 +20,7 @@ public partial class CategoryCommand
     /// <param name="name">The name of the category.</param>
     /// <param name="textChannel">The name of the text channel.</param>
     /// <param name="voiceChannel">The name of the voice channel.</param>
-    /// <param name="gameId">The id of the steam game this category is associated with.</param>
+    /// <param name="gameId">The Steam app ID associated with the category, or zero for no game.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [SlashCommand("create", "Creates a new category")]
     public async Task Create(
@@ -35,41 +34,58 @@ public partial class CategoryCommand
         int gameId = 0)
     {
         await DeferAsync(ephemeral: true);
-        Category? existingCategory = await GetCategory(name, Context.Guild);
-        if (existingCategory != null)
+        name = name.Trim();
+        if (name.Length is < 1 or > 100 || string.IsNullOrWhiteSpace(textChannel) ||
+            string.IsNullOrWhiteSpace(voiceChannel) || textChannel.Length > 100 || voiceChannel.Length > 100 || gameId < 0)
         {
-            await FollowupAsync("A category with that name already exists!", ephemeral: true);
+            await FollowupAsync("Use names of 1 to 100 characters and a nonnegative Steam game ID.", ephemeral: true);
             return;
         }
 
-        RestRole restRole = await Context.Guild.CreateRoleAsync(name, isMentionable: true, permissions: GuildPermissions.None);
-        RestCategoryChannel restCategory = await Context.Guild.CreateCategoryChannelAsync(name);
-        await Context.Guild.CreateTextChannelAsync(textChannel, properties =>
+        var guild = Context.Guild;
+        Category category;
+        using (await DiscordCreation.EnterGuildAsync(guild.Id))
         {
-            properties.CategoryId = restCategory.Id;
-            properties.PermissionOverwrites = new List<Overwrite>
+            if (await GetCategory(name, guild) is not null)
             {
-                new(Context.Guild.EveryoneRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Deny)),
-                new(restRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Allow)),
-                new(Context.Guild.CurrentUser.Id, PermissionTarget.User, new OverwritePermissions(viewChannel: PermValue.Allow)),
-            };
-        });
+                await FollowupAsync("A category with that name already exists!", ephemeral: true);
+                return;
+            }
 
-        await Context.Guild.CreateVoiceChannelAsync(voiceChannel, properties =>
-        {
-            properties.CategoryId = restCategory.Id;
-            properties.PermissionOverwrites = new List<Overwrite>
+            await using var creation = new DiscordCreation(guild.Id, _logger);
+            var role = await guild.CreateRoleAsync(name, isMentionable: true, permissions: GuildPermissions.None);
+            creation.Track(role.Id, () => DiscordCreation.UndoRoleAsync(guild, role));
+
+            var parent = await guild.CreateCategoryChannelAsync(name);
+            creation.Track(parent.Id, () => DiscordCreation.UndoParentAsync(guild, parent));
+
+            List<Overwrite> permissions = new()
             {
-                new(Context.Guild.EveryoneRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Deny)),
-                new(restRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Allow)),
-                new(Context.Guild.CurrentUser.Id, PermissionTarget.User, new OverwritePermissions(viewChannel: PermValue.Allow)),
+                new(guild.EveryoneRole.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Deny)),
+                new(role.Id, PermissionTarget.Role, new OverwritePermissions(viewChannel: PermValue.Allow)),
+                new(guild.CurrentUser.Id, PermissionTarget.User, new OverwritePermissions(viewChannel: PermValue.Allow)),
             };
-        });
+            var text = await guild.CreateTextChannelAsync(textChannel, properties =>
+            {
+                properties.CategoryId = parent.Id;
+                properties.PermissionOverwrites = permissions;
+            });
+            creation.Track(text.Id, () => DiscordCreation.UndoChannelAsync(guild, text, parent.Id));
 
-        Category category = new Category(restCategory, restRole, gameId);
-        await _database.SaveAsync(category);
-        await _eventDispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(category));
+            var voice = await guild.CreateVoiceChannelAsync(voiceChannel, properties =>
+            {
+                properties.CategoryId = parent.Id;
+                properties.PermissionOverwrites = permissions;
+            });
+            creation.Track(voice.Id, () => DiscordCreation.UndoChannelAsync(guild, voice, parent.Id));
 
-        await FollowupAsync($"Category '{name}' created!", ephemeral: true);
+            category = new Category(parent, role, gameId);
+            await creation.SaveAsync(
+                () => _database.SaveAsync(category),
+                async () => await _database.FetchOneAsync<Category>(
+                    x => x.GuildId == guild.Id && x.CategoryId == parent.Id && x.RoleId == role.Id) is not null);
+        }
+
+        await NotifySavedAsync(category, $"Category '{category.Name}' created!");
     }
 }

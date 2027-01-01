@@ -7,12 +7,13 @@
 
 namespace BaroBot.Commands.RandomQuoteCommands;
 
-using BaroBot.API;
 using BaroBot.Database.Domain;
+using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
 using Discord.Net;
 using Discord.WebSocket;
+using Microsoft.Extensions.Logging;
 
 public partial class RandomQuote
 {
@@ -34,7 +35,11 @@ public partial class RandomQuote
         }
         catch (Exception exception)
         {
-            Log.Error($"Random quote failed in guild {caller.Guild.Id}: {exception}");
+            _logger.LogError(
+                LogDiagnostics.Sanitize(exception),
+                "Random quote failed in guild {GuildId}: {ErrorType}",
+                caller.Guild.Id,
+                exception.GetType().Name);
             await FollowupAsync("I couldn't retrieve a quote. Please try again shortly.", ephemeral: true);
         }
     }
@@ -68,6 +73,12 @@ public partial class RandomQuote
         throw new ArgumentOutOfRangeException(nameof(offset));
     }
 
+    /// <summary>
+    /// Retrieves a selected quote from its original channel.
+    /// </summary>
+    /// <param name="channel">The channel to search.</param>
+    /// <param name="id">The Discord message ID to retrieve.</param>
+    /// <returns>A task that returns the message or <see langword="null"/> when the message no longer exists.</returns>
     private static async Task<IMessage?> FindAsync(SocketTextChannel channel, ulong id)
     {
         try
@@ -80,10 +91,15 @@ public partial class RandomQuote
         }
     }
 
+    /// <summary>
+    /// Samples eligible message IDs, retries missing quotes and rechecks channel access before responding.
+    /// </summary>
+    /// <param name="caller">The guild member who requested the quote.</param>
+    /// <returns>A task that completes after sending the quote or a private status message.</returns>
     private async Task PullAsync(SocketGuildUser caller)
     {
         SocketGuild guild = caller.Guild;
-        IEnumerable<Category> records = await _database.FetchAsync<Category>(category => category.GuildId == guild.Id);
+        IEnumerable<Category> records = await _database.FetchAsync<Category>(category => category.GuildId == guild.Id && category.PendingAction == null);
         HashSet<ulong> categories = records.Select(category => category.CategoryId).ToHashSet();
         SocketTextChannel[] channels = guild.TextChannels.Where(channel => Eligible(channel, caller, categories)).ToArray();
 

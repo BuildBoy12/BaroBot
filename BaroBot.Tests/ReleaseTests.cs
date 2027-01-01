@@ -1,4 +1,10 @@
-// Copyright (c) Build. Licensed under the MIT license.
+// -----------------------------------------------------------------------
+// <copyright file="ReleaseTests.cs" company="Build">
+// Copyright (c) Build. All rights reserved.
+// Licensed under the MIT license.
+// </copyright>
+// -----------------------------------------------------------------------
+
 namespace BaroBot.Tests;
 
 using System.Text.Json;
@@ -6,10 +12,19 @@ using BaroBot.API;
 using BaroBot.Commands.RandomQuoteCommands;
 using BaroBot.Database.Domain;
 using BaroBot.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
+/// <summary>
+/// Covers database settings, Steam refreshes, role safety and quote selection.
+/// </summary>
 public class ReleaseTests
 {
+    /// <summary>
+    /// Checks the default MySQL port and valid explicit values.
+    /// </summary>
+    /// <param name="input">The configured port text.</param>
+    /// <param name="expected">The expected numeric port.</param>
     [Theory]
     [InlineData(null, 3306)]
     [InlineData("", 3306)]
@@ -18,6 +33,10 @@ public class ReleaseTests
     public void PortDefaultsAndOverrides(string? input, int expected)
         => Assert.Equal((uint)expected, DatabaseService.ParsePort(input));
 
+    /// <summary>
+    /// Verifies that an invalid database port is rejected during configuration.
+    /// </summary>
+    /// <param name="input">The invalid port text.</param>
     [Theory]
     [InlineData("0")]
     [InlineData("-1")]
@@ -26,16 +45,23 @@ public class ReleaseTests
     public void InvalidPortStopsStartup(string input)
         => Assert.Throws<InvalidOperationException>(() => DatabaseService.ParsePort(input));
 
+    /// <summary>
+    /// Verifies that reads and writes fail when the database service is unavailable.
+    /// </summary>
+    /// <returns>A task that completes after verifying the expected exceptions.</returns>
     [Fact]
     public async Task DatabaseUnavailableIsDifferentFromAnEmptyQuery()
     {
         // These calls must fail before either dependency is used.
-        var db = new DatabaseService(null!, null!);
+        var db = new DatabaseService(null!, null!, NullLogger<DatabaseService>.Instance);
         await Assert.ThrowsAsync<InvalidOperationException>(db.FetchAsync<Category>);
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.FetchOneAsync<Category>(x => x.GuildId == 1));
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveAsync(new Category()));
     }
 
+    /// <summary>
+    /// Checks that rejected game lists leave the previous snapshot and timestamp intact.
+    /// </summary>
     [Fact]
     public void FailedRefreshPreservesSnapshotAndTime()
     {
@@ -48,6 +74,10 @@ public class ReleaseTests
         Assert.Equal(123L, link.LastQueried);
     }
 
+    /// <summary>
+    /// Checks that malformed or incomplete Steam responses are rejected.
+    /// </summary>
+    /// <param name="json">The JSON response to pass to the Steam parser.</param>
     [Theory]
     [InlineData("{}")]
     [InlineData("{\"response\":{}}")]
@@ -60,6 +90,9 @@ public class ReleaseTests
         Assert.Null(SteamLinkService.ParseGames(doc.RootElement));
     }
 
+    /// <summary>
+    /// Checks the exact expiration boundary and rejects future refresh timestamps.
+    /// </summary>
     [Fact]
     public void SuccessfulRefreshExpiresAtFifteenMinutes()
     {
@@ -73,6 +106,9 @@ public class ReleaseTests
         Assert.False(SteamLinkService.Fresh(link, t - 1));
     }
 
+    /// <summary>
+    /// Checks the approval, permission and hierarchy requirements for game roles.
+    /// </summary>
     [Fact]
     public void AssignmentRequiresExplicitApprovalAndAnUnprivilegedLowerRole()
     {
@@ -86,6 +122,9 @@ public class ReleaseTests
         Assert.True(GameRolePolicy.SafeRole(true, false, false, 0, 2, 3));
     }
 
+    /// <summary>
+    /// Distinguishes channel joins, leaves and moves from changes within the same room.
+    /// </summary>
     [Fact]
     public void SameChannelVoiceUpdateDoesNothing()
     {
@@ -96,6 +135,9 @@ public class ReleaseTests
         Assert.True(RentGeneratorService.ChangedChannel(21, 22));
     }
 
+    /// <summary>
+    /// Verifies that truncating an embed description preserves UTF-16 surrogate pairs.
+    /// </summary>
     [Fact]
     public void LogLimitRespectsSurrogatePairs()
     {
@@ -105,6 +147,9 @@ public class ReleaseTests
         Assert.Equal(4096, MessageLoggingService.Fit(new string('x', 4200)).Length);
     }
 
+    /// <summary>
+    /// Verifies that removing cached IDs preserves previously published arrays.
+    /// </summary>
     [Fact]
     public void DeletionDoesNotModifyArraysAlreadyGivenToCommands()
     {
@@ -116,12 +161,18 @@ public class ReleaseTests
         Assert.Empty(MessageCachingService.Exclude(new ulong[] { 20 }, [20]));
     }
 
+    /// <summary>
+    /// Checks every offset across uneven message pools and rejects the first out-of-range offset.
+    /// </summary>
     [Fact]
     public void EveryOffsetMapsToExactlyOneMessage()
     {
-        ulong[][] pools = [Enumerable.Range(1, 60000).Select(i => (ulong)i).ToArray(), [],
+        ulong[][] pools = [
+            Enumerable.Range(1, 60000).Select(i => (ulong)i).ToArray(), [],
             Enumerable.Range(60001, 15000).Select(i => (ulong)i).ToArray(),
-            Enumerable.Range(75001, 5000).Select(i => (ulong)i).ToArray()];
+            Enumerable.Range(75001, 5000).Select(i => (ulong)i).ToArray(),
+        ];
+
         for (int i = 0; i < 80000; i++)
         {
             var (index, id) = RandomQuote.SelectMessage(pools, i);

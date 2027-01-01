@@ -93,11 +93,11 @@ public sealed partial class DatabaseService
     }
 
     /// <summary>
-    /// Purges all messages that were stored in the channel being deleted.
+    /// Deletes the quote index for a channel or for every channel in a guild.
     /// </summary>
-    /// <param name="guildId">The id of the guild the channel is in.</param>
-    /// <param name="channelId">The id of the channel being purged.</param>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <param name="guildId">The ID of the guild whose quote index to update.</param>
+    /// <param name="channelId">The channel ID to purge, or <see langword="null"/> to purge the entire guild.</param>
+    /// <returns>A task that completes when the deletion transaction commits.</returns>
     internal Task PurgeQuoteIndexAsync(ulong guildId, ulong? channelId)
     {
         return RunTransactionAsync(async session =>
@@ -107,6 +107,15 @@ public sealed partial class DatabaseService
                 rows = rows.Where(m => m.ChannelId == id);
 
             await rows.DeleteAsync();
+            if (channelId is null)
+            {
+                var marker = session.CreateSQLQuery(
+                    "INSERT INTO GuildDeparture (GuildId, RecordedTicks) VALUES (:guild, :ticks) " +
+                    "ON DUPLICATE KEY UPDATE RecordedTicks = GREATEST(RecordedTicks, :ticks)");
+                marker.SetParameter("guild", guildId);
+                marker.SetParameter("ticks", DateTime.UtcNow.Ticks);
+                await marker.ExecuteUpdateAsync();
+            }
         });
     }
 }

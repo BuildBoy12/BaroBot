@@ -17,7 +17,11 @@ public class EventDispatcher : IEventDispatcher
     /// <inheritdoc />
     public event Func<CategoryCreatedEvent, Task>? CategoryCreated;
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Invokes category registration subscribers sequentially in subscription order.
+    /// </summary>
+    /// <param name="evt">The event describing the newly saved category.</param>
+    /// <returns>A task that completes when the subscribers have finished or immediately if none are registered.</returns>
     public async Task RaiseCategoryCreatedAsync(CategoryCreatedEvent evt)
     {
         if (CategoryCreated is null)

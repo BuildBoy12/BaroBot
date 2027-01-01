@@ -15,7 +15,7 @@ public partial class RoleCommand
     /// <summary>
     /// Lists all roles that are available to toggle.
     /// </summary>
-    /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [SlashCommand("list", "Lists all available roles")]
     public async Task List()
     {
