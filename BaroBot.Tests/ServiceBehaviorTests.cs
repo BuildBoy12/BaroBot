@@ -121,6 +121,41 @@ public sealed class ServiceBehaviorTests
         }
     }
 
+    /// <summary>Verifies that MySQL stores and returns both values for each mapped Boolean property.</summary>
+    /// <returns>A task that completes after reading the updated flags in separate sessions and removing the test link.</returns>
+    [DisposableMySqlFact]
+    public Task BooleanFlagsRoundTripThroughMySql() =>
+        WithCategoryAsync(async (database, category) =>
+        {
+            var link = new SteamLink(category.RoleId, "101", [42], false) { GuildId = category.GuildId };
+            await database.SaveAsync(link);
+            try
+            {
+                foreach (bool enabled in new[] { false, true })
+                {
+                    category.BotOwned = enabled;
+                    category.SelfAssignable = !enabled;
+                    category.ResolveIpOnQuery = enabled;
+                    link.UpdateAutomatically = !enabled;
+                    await database.UpdateAsync(category);
+                    await database.UpdateAsync(link);
+
+                    var savedCategory = await database.FetchOneAsync<Category>(x => x.Id == category.Id);
+                    var savedLink = await database.FetchOneAsync<SteamLink>(x => x.Id == link.Id);
+                    Assert.NotNull(savedCategory);
+                    Assert.NotNull(savedLink);
+                    Assert.Equal(enabled, savedCategory.BotOwned);
+                    Assert.Equal(!enabled, savedCategory.SelfAssignable);
+                    Assert.Equal(enabled, savedCategory.ResolveIpOnQuery);
+                    Assert.Equal(!enabled, savedLink.UpdateAutomatically);
+                }
+            }
+            finally
+            {
+                await database.DeleteAsync(link);
+            }
+        });
+
     /// <summary>Completes an address edit from a stale snapshot after another command removes the row.</summary>
     /// <returns>A task verifying the late update cannot insert a replacement.</returns>
     [DisposableMySqlFact]

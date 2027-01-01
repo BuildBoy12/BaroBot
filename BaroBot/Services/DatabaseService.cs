@@ -214,14 +214,14 @@ public sealed partial class DatabaseService : IHostedService
     }
 
     /// <summary>
-    /// Configures the mapped entities, validates the schema and retries failures during startup.
+    /// Configures the mapped entities and validates the schema. Schema mismatches fail immediately.
     /// </summary>
     /// <param name="connectionString">The MySQL connection string.</param>
     /// <returns>The session factory for the validated database.</returns>
     private ISessionFactory BuildSession(string connectionString)
     {
         var retryPolicy = Policy
-            .Handle<Exception>()
+            .Handle<Exception>(error => error.GetBaseException() is not SchemaValidationException)
             .WaitAndRetry(
                 retryCount: 5,
                 sleepDurationProvider: _ => TimeSpan.FromSeconds(5),
@@ -251,7 +251,16 @@ public sealed partial class DatabaseService : IHostedService
                             throw new AggregateException("Schema update failed.", update.Exceptions);
                     }
 
-                    new SchemaValidator(configuration).Validate();
+                    try
+                    {
+                        new SchemaValidator(configuration).Validate();
+                    }
+                    catch (SchemaValidationException error)
+                    {
+                        // NHibernate omits the individual table and column errors from its exception message.
+                        string details = string.Join(Environment.NewLine, error.ValidationErrors);
+                        throw new InvalidOperationException($"Schema validation failed.{Environment.NewLine}{details}", error);
+                    }
                 })
                 .BuildSessionFactory();
             return sessionFactory;

@@ -2,8 +2,8 @@
 -- first and execute only missing changes on an offline backup. Not idempotent.
 -- Check the original tables and column types against the NHibernate mappings.
 -- Review any duplicates before adding uniqueness constraints.
-ALTER TABLE Category ADD COLUMN BotOwned BIT(1) NOT NULL DEFAULT 0;
-ALTER TABLE Category ADD COLUMN SelfAssignable BIT(1) NOT NULL DEFAULT 0;
+ALTER TABLE Category ADD COLUMN BotOwned TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE Category ADD COLUMN SelfAssignable TINYINT(1) NOT NULL DEFAULT 0;
 ALTER TABLE Category ADD UNIQUE KEY UX_Category_CategoryId (CategoryId);
 ALTER TABLE Category ADD UNIQUE KEY UX_Category_RoleId (RoleId);
 
