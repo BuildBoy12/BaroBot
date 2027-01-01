@@ -37,6 +37,11 @@ public partial class SteamCommand
         await FollowupAsync(status, ephemeral: true);
     }
 
+    /// <summary>
+    /// Looks up a custom Steam profile name through the Steam Web API.
+    /// </summary>
+    /// <param name="vanityName">The custom name from the profile URL.</param>
+    /// <returns>A task that returns the SteamID64 or <see langword="null"/> when the API key or resolved ID is missing.</returns>
     private async Task<string?> ResolveVanityUrlAsync(string vanityName)
     {
         if (string.IsNullOrWhiteSpace(_environmentConfig.SteamApiKey))

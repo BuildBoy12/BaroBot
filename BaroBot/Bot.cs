@@ -6,6 +6,7 @@
 // -----------------------------------------------------------------------
 
 using BaroBot;
+using BaroBot.Database.UserTypes;
 using BaroBot.Events;
 using BaroBot.Services;
 using Discord;
@@ -13,12 +14,17 @@ using Discord.Interactions;
 using Discord.WebSocket;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
-await Host.CreateDefaultBuilder(args)
+var host = Host.CreateDefaultBuilder(args)
+    .ConfigureLogging(logging => logging.ClearProviders().AddJsonConsole())
     .ConfigureServices((_, services) =>
         ConfigureServices(services))
-    .Build()
-    .RunAsync();
+    .Build();
+
+// NHibernate constructs custom user types directly.
+IntListJsonType.Logger = host.Services.GetRequiredService<ILogger<IntListJsonType>>();
+await host.RunAsync();
 
 return;
 
@@ -36,14 +42,18 @@ void ConfigureServices(IServiceCollection serviceCollection)
     serviceCollection.AddSingleton(client)
         .AddSingleton(new InteractionService(client, new InteractionServiceConfig { DefaultRunMode = RunMode.Async }))
         .AddSingleton<EnvironmentConfig>()
+        .AddSingleton<GuildPolicy>()
+        .AddSingleton<CommandCatalog>()
         .AddSingleton<DatabaseService>()
         .AddSingleton<SteamLinkService>()
         .AddMemoryCache()
         .AddSingleton<MessageCachingService>()
         .AddSingleton<IEventDispatcher, EventDispatcher>()
+        .AddHostedService<DiscordLoggingService>()
         .AddHostedService(p => p.GetRequiredService<DatabaseService>())
         .AddHostedService(p => p.GetRequiredService<MessageCachingService>())
         .AddHostedService(p => p.GetRequiredService<SteamLinkService>())
+        .AddHostedService<GuildRetentionService>()
         .AddHostedService<MessageLoggingService>()
         .AddHostedService<RentGeneratorService>()
         .AddHostedService<SlashCommandService>()

@@ -17,7 +17,7 @@ public class PingCommand : InteractionModuleBase<SocketInteractionContext>
     /// <summary>
     /// Handles execution of the ping command.
     /// </summary>
-    /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     [SlashCommand("ping", "Replies with the latency of the bot")]
     public async Task Execute() => await RespondAsync($"Pong! {Context.Client.Latency}ms");
 }

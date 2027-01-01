@@ -7,7 +7,6 @@
 
 namespace BaroBot.GuildConfiguration.Commands;
 
-using BaroBot.Database.Domain;
 using BaroBot.Services;
 using Discord.Interactions;
 using Discord.WebSocket;
@@ -31,9 +30,7 @@ public partial class ConfigureCommand
             return;
         }
 
-        GuildConfig guildConfig = await GetOrCreateConfig(Context.Guild);
-        guildConfig.LogChannelId = textChannel.Id;
-        await database.UpsertAsync(guildConfig);
+        await database.SetDestinationAsync(Context.Guild.Id, DatabaseService.Destination.Logs, textChannel.Id);
         await FollowupAsync($"Set {textChannel.Mention} as the log channel!", ephemeral: true);
     }
 }

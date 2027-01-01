@@ -11,6 +11,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using BaroBot.Database.Domain;
+using BaroBot.Services;
 using Discord.Interactions;
 using Discord.WebSocket;
 
@@ -21,7 +22,7 @@ public partial class CategoryCommand
     /// <summary>
     /// Sets a category connection address.
     /// </summary>
-    /// <param name="socketCategory">The category to assign the ip to..</param>
+    /// <param name="socketCategory">The category whose server address to update.</param>
     /// <param name="connectionString">The IP or domain to set for the category.</param>
     /// <param name="resolveOnQuery">Whether it should be resolved when it is queried.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
@@ -41,10 +42,16 @@ public partial class CategoryCommand
             return;
         }
 
-        string? ip;
+        string ip;
         try
         {
             IPAddress[] addresses = await Dns.GetHostAddressesAsync(connectionString);
+            if (addresses.Length == 0)
+            {
+                await FollowupAsync("The host has no addresses.", ephemeral: true);
+                return;
+            }
+
             ip = DomainRegex.IsMatch(connectionString) ? connectionString : addresses[0].ToString();
         }
         catch (SocketException)
@@ -53,12 +60,17 @@ public partial class CategoryCommand
             return;
         }
 
-        category.Ip = ip;
-        category.ResolveIpOnQuery = resolveOnQuery;
-        await _database.UpsertAsync(category);
-        await FollowupAsync($"Set {connectionString} as the connection to this categories server.", ephemeral: true);
+        using var lease = await DiscordCreation.EnterGuildAsync(Context.Guild.Id);
+        var updated = await _database.SetAddressAsync(category, ip, resolveOnQuery);
+        await FollowupAsync(updated is null
+            ? "This registration was removed or is being cleaned up."
+            : $"Set the server address to {ip}.", ephemeral: true);
     }
 
+    /// <summary>
+    /// Matches the domain name format accepted for a category server.
+    /// </summary>
+    /// <returns>The generated regular expression for dotted domain names.</returns>
     [GeneratedRegex("^((?!-)[A-Za-z0-9-]{1,63}(?<!-)\\.)+[A-Za-z]{2,6}$", RegexOptions.Compiled)]
     private static partial Regex CompiledDomainRegex();
 }

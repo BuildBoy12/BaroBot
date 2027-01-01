@@ -1,17 +1,12 @@
 ﻿FROM mcr.microsoft.com/dotnet/runtime:11.0 AS base
+ENV BAROBOT_STATE_DIR=/var/lib/barobot
+RUN mkdir -p /var/lib/barobot/quote-deletes && chown -R "$APP_UID" /var/lib/barobot
 USER $APP_UID
 WORKDIR /app
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-
-ENV BAROBOT_DISCORD_TOKEN notset
-ENV BAROBOT_DATABASE_IP localhost
-ENV BAROBOT_DATABASE_PORT 3306
-ENV BAROBOT_DATABASE_NAME barobot
-ENV BAROBOT_DATABASE_PASSWORD notset
-ENV BAROBOT_DATABASE_USER notset
 
 COPY ["BaroBot/BaroBot.csproj", "BaroBot/"]
 RUN dotnet restore "BaroBot/BaroBot.csproj"

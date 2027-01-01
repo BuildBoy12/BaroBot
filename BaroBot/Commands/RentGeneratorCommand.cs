@@ -12,6 +12,7 @@ using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
 using Discord.Rest;
+using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// Contains the rent generator command.
@@ -19,13 +20,16 @@ using Discord.Rest;
 public class RentGeneratorCommand : InteractionModuleBase<SocketInteractionContext>
 {
     private readonly DatabaseService _database;
+    private readonly ILogger<RentGeneratorCommand> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RentGeneratorCommand"/> class.
     /// </summary>
     /// <param name="database">An instance of the <see cref="DatabaseService"/> class.</param>
-    public RentGeneratorCommand(DatabaseService database)
+    /// <param name="logger">The host logger for structured operational events.</param>
+    public RentGeneratorCommand(DatabaseService database, ILogger<RentGeneratorCommand> logger)
     {
+        _logger = logger;
         _database = database;
     }
 
@@ -43,7 +47,12 @@ public class RentGeneratorCommand : InteractionModuleBase<SocketInteractionConte
     {
         await DeferAsync(ephemeral: true);
         RestVoiceChannel restVoiceChannel = await Context.Guild.CreateVoiceChannelAsync(name);
-        await _database.SaveAsync(new RentGenerator(restVoiceChannel));
+        await using var creation = new DiscordCreation(Context.Guild.Id, _logger);
+        creation.Track(restVoiceChannel.Id, () => DiscordCreation.UndoChannelAsync(Context.Guild, restVoiceChannel, null));
+        await creation.SaveAsync(
+            () => _database.SaveAsync(new RentGenerator(restVoiceChannel)),
+            async () => await _database.FetchOneAsync<RentGenerator>(
+                x => x.GuildId == Context.Guild.Id && x.ChannelId == restVoiceChannel.Id) is not null);
         await FollowupAsync($"Created a rent generator with the name '{name}'", ephemeral: true);
     }
 }

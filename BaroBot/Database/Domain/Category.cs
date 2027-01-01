@@ -9,7 +9,6 @@ namespace BaroBot.Database.Domain;
 
 using System.Net;
 using System.Net.Sockets;
-using BaroBot.API;
 using BaroBot.Database.API;
 using Discord;
 using Discord.Rest;
@@ -58,6 +57,12 @@ public class Category : IDatabaseEntity
         RoleId = role.Id;
         GameId = gameId;
     }
+
+    /// <summary>Gets or sets the optimistic concurrency version assigned by NHibernate.</summary>
+    public virtual int Revision { get; set; }
+
+    /// <summary>Gets or sets the confirmed cleanup plan, or null while the category is active.</summary>
+    public virtual string? PendingAction { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the bot created this category and role.
@@ -108,9 +113,12 @@ public class Category : IDatabaseEntity
     public virtual int GameId { get; set; }
 
     /// <summary>
-    /// Returns a connection string using the properties of the ip.
+    /// Returns the stored server address or resolves its host name when configured.
     /// </summary>
-    /// <returns>A <see cref="Task{TResult}"/> representing the result of the asynchronous operation.</returns>
+    /// <returns>
+    /// A task that returns the stored address or first resolved IP address, or <see langword="null"/> when the address
+    /// is absent or DNS lookup fails.
+    /// </returns>
     public virtual async Task<string?> RetrieveIpAsync()
     {
         if (Ip is null)
@@ -128,39 +136,5 @@ public class Category : IDatabaseEntity
         {
             return null;
         }
-    }
-
-    /// <summary>
-    /// Deletes the category.
-    /// </summary>
-    /// <param name="client">An instance of the current <see cref="DiscordSocketClient"/>.</param>
-    /// <returns>A value indicating whether the category was successfully deleted.</returns>
-    public virtual async Task<bool> DeleteAsync(DiscordSocketClient client)
-    {
-        if (!BotOwned)
-            return false;
-
-        SocketGuild? guild = client.GetGuild(GuildId);
-        if (guild is null)
-        {
-            Log.Warn($"Guild not found while deleting category '{Name}'");
-            return false;
-        }
-
-        SocketCategoryChannel? category = guild.GetCategoryChannel(CategoryId);
-        SocketRole? role = guild.GetRole(RoleId);
-
-        if (category is null || role is null)
-        {
-            Log.Warn($"Category or role not found while deleting category '{Name}'");
-            return false;
-        }
-
-        foreach (SocketGuildChannel channel in category.Channels.ToArray())
-            await channel.DeleteAsync();
-
-        await category.DeleteAsync();
-        await role.DeleteAsync();
-        return true;
     }
 }

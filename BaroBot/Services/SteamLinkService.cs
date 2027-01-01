@@ -16,6 +16,7 @@ using BaroBot.Events.Events;
 using Discord.WebSocket;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// Initializes a new instance of the <see cref="SteamLinkService"/> class.
@@ -25,20 +26,35 @@ using Microsoft.Extensions.Hosting;
 /// <param name="config">An instance of the <see cref="EnvironmentConfig"/>.</param>
 /// <param name="dispatcher">An instance of the <see cref="IEventDispatcher"/>.</param>
 /// <param name="cache">An instance of the <see cref="IMemoryCache"/>.</param>
-public sealed class SteamLinkService(DatabaseService database, DiscordSocketClient discord, EnvironmentConfig config, IEventDispatcher dispatcher, IMemoryCache cache) : BackgroundService
+/// <param name="logger">The host logger for structured operational events.</param>
+public sealed class SteamLinkService(
+    DatabaseService database,
+    DiscordSocketClient discord,
+    EnvironmentConfig config,
+    IEventDispatcher dispatcher,
+    IMemoryCache cache,
+    ILogger<SteamLinkService> logger) : BackgroundService
 {
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(12) };
     private readonly Channel<Guid> _jobs = Channel.CreateBounded<Guid>(128);
     private readonly SemaphoreSlim[] _locks = Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Starts the Steam grant worker and subscribes to category registrations.
+    /// </summary>
+    /// <param name="cancellationToken">The token supplied by the host for startup.</param>
+    /// <returns>A task that completes when the service has initialized.</returns>
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
         await base.StartAsync(cancellationToken);
         dispatcher.CategoryCreated += ScheduleAsync;
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Stops scheduling grants and closes the category queue.
+    /// </summary>
+    /// <param name="cancellationToken">The token supplied by the host for shutdown.</param>
+    /// <returns>A task that represents the shutdown operation.</returns>
     public override Task StopAsync(CancellationToken cancellationToken)
     {
         dispatcher.CategoryCreated -= ScheduleAsync;
@@ -174,6 +190,24 @@ public sealed class SteamLinkService(DatabaseService database, DiscordSocketClie
             },
             CancellationToken.None);
 
+    /// <summary>Erases the caller’s Steam link, cached games and automatic grant preference in one guild.</summary>
+    /// <param name="guildId">The guild where the command was invoked.</param>
+    /// <param name="userId">The Discord member requesting removal.</param>
+    /// <returns>A task returning the unlink result without altering existing Discord roles.</returns>
+    internal Task<string> UnlinkAsync(ulong guildId, ulong userId) =>
+        WithLinkAsync(
+            guildId,
+            userId,
+            async link =>
+            {
+                if (link is null)
+                    return "No Steam profile is linked in this server.";
+
+                await database.DeleteAsync(link);
+                return "Removed your link, saved games and automatic grants here. Existing roles were kept.";
+            },
+            CancellationToken.None);
+
     /// <summary>
     /// Synchronizes a guild member's eligible game roles with the games owned by their linked Steam profile.
     /// </summary>
@@ -224,7 +258,11 @@ public sealed class SteamLinkService(DatabaseService database, DiscordSocketClie
             },
             CancellationToken.None);
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Processes approved game categories for members who opted into automatic role assignment.
+    /// </summary>
+    /// <param name="stoppingToken">The token signaled when the host requests shutdown.</param>
+    /// <returns>A task that represents the lifetime of the background service.</returns>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await foreach (var id in _jobs.Reader.ReadAllAsync(stoppingToken))
@@ -235,12 +273,20 @@ public sealed class SteamLinkService(DatabaseService database, DiscordSocketClie
                 if (category is null || discord.GetGuild(category.GuildId) is not { } guild || !((Discord.IGuild)guild).Available)
                     continue;
 
-                await guild.DownloadUsersAsync().WaitAsync(TimeSpan.FromSeconds(60), stoppingToken);
-                var links = await database.FetchAsync<SteamLink>(x => x.GuildId == guild.Id && x.UpdateAutomatically);
-                foreach (var candidate in links)
+                if (category.PendingAction is not null || !category.SelfAssignable || category.GameId <= 0)
+                    continue;
+
+                var users = await database.AutomaticSteamUsersAsync(guild.Id, stoppingToken);
+                if (users.Count == 0)
+                    continue;
+
+                if (!guild.HasAllMembers && users.Any(idToCheck => guild.GetUser(idToCheck) is null))
+                    await guild.DownloadUsersAsync().WaitAsync(TimeSpan.FromSeconds(60), stoppingToken);
+
+                foreach (var userId in users)
                 {
                     stoppingToken.ThrowIfCancellationRequested();
-                    if (guild.GetUser(candidate.UserId) is not { IsBot: false } user)
+                    if (guild.GetUser(userId) is not { IsBot: false } user)
                         continue;
 
                     try
@@ -269,7 +315,12 @@ public sealed class SteamLinkService(DatabaseService database, DiscordSocketClie
                     }
                     catch (Exception e) when (!stoppingToken.IsCancellationRequested)
                     {
-                        Log.Warn($"Steam grant failed in {guild.Id} for {user.Id} ({e.GetType().Name}).");
+                        logger.LogWarning(
+                            LogDiagnostics.Sanitize(e),
+                            "Steam grant failed in {GuildId} for {UserId} ({ErrorType}).",
+                            guild.Id,
+                            user.Id,
+                            e.GetType().Name);
                     }
 
                     await Task.Delay(250, stoppingToken);
@@ -281,13 +332,25 @@ public sealed class SteamLinkService(DatabaseService database, DiscordSocketClie
             }
             catch (Exception error)
             {
-                Log.Error($"Steam category job {id} failed ({error.GetType().Name}).");
+                logger.LogError(
+                    LogDiagnostics.Sanitize(error),
+                    "Steam category job {CategoryId} failed ({ErrorType}).",
+                    id,
+                    error.GetType().Name);
             }
         }
     }
 
-    // The per-user gate covers the fresh read, the remote request and the save.
-    // A toggle or relink cannot be overwritten by an older in-flight refresh.
+    /// <summary>
+    /// Serializes operations on a member’s guild-specific Steam link from lookup through completion.
+    /// </summary>
+    /// <typeparam name="T">The result type of the operation.</typeparam>
+    /// <param name="guildId">The ID of the guild where the link is stored.</param>
+    /// <param name="userId">The Discord ID of the linked member.</param>
+    /// <param name="action">The operation to invoke with the latest link or <see langword="null"/> if none exists.</param>
+    /// <param name="token">The token that cancels the wait for the link lock.</param>
+    /// <returns>A task that returns the result of the supplied operation.</returns>
+    /// <remarks>The lock prevents a refresh from overwriting a newer link or preference change.</remarks>
     private async Task<T> WithLinkAsync<T>(ulong guildId, ulong userId, Func<SteamLink?, Task<T>> action, CancellationToken token)
     {
         var gate = _locks[(int)((guildId ^ userId) % (ulong)_locks.Length)];
@@ -303,6 +366,14 @@ public sealed class SteamLinkService(DatabaseService database, DiscordSocketClie
         }
     }
 
+    /// <summary>
+    /// Reuses a fresh game list or persists a validated replacement from Steam.
+    /// </summary>
+    /// <param name="link">The link whose game snapshot to refresh.</param>
+    /// <param name="token">The token that cancels the operation.</param>
+    /// <returns>
+    /// A task that returns the current game IDs or <see langword="null"/> if Steam supplied no usable replacement.
+    /// </returns>
     private async Task<List<int>?> RefreshAsync(SteamLink link, CancellationToken token)
     {
         if (Fresh(link, DateTime.UtcNow.Ticks))
@@ -316,6 +387,15 @@ public sealed class SteamLinkService(DatabaseService database, DiscordSocketClie
         return result;
     }
 
+    /// <summary>
+    /// Requests and validates owned games, temporarily backing off after an unsuccessful lookup.
+    /// </summary>
+    /// <param name="steamId">The numeric SteamID64 of the profile.</param>
+    /// <param name="token">The token that cancels the operation.</param>
+    /// <returns>
+    /// A task that returns a nonempty list of unique app IDs or <see langword="null"/> if the request was skipped or
+    /// unsuccessful.
+    /// </returns>
     private async Task<List<int>?> DownloadAsync(string steamId, CancellationToken token)
     {
         string key = $"steam-backoff:{steamId}";
@@ -340,18 +420,30 @@ public sealed class SteamLinkService(DatabaseService database, DiscordSocketClie
         }
         catch (Exception error)
         {
-            Log.Warn($"Steam lookup failed ({error.GetType().Name}).");
+            logger.LogWarning(
+                LogDiagnostics.Sanitize(error),
+                "Steam lookup failed ({ErrorType}).",
+                error.GetType().Name);
         }
 
         cache.Set(key, true, TimeSpan.FromSeconds(30));
         return null;
     }
 
-    private async Task ScheduleAsync(CategoryCreatedEvent ev)
+    /// <summary>
+    /// Queues an automatic grant check for a saved, self-assignable game category.
+    /// </summary>
+    /// <param name="ev">The event carrying the saved category.</param>
+    /// <returns>A completed task after submitting the category ID or skipping an ineligible category.</returns>
+    /// <exception cref="InvalidOperationException">The Steam grant queue is full or closed.</exception>
+    private Task ScheduleAsync(CategoryCreatedEvent ev)
     {
         if (ev.Category.GameId <= 0 || !ev.Category.SelfAssignable)
-            return;
+            return Task.CompletedTask;
 
-        await _jobs.Writer.WriteAsync(ev.Category.Id);
+        if (!_jobs.Writer.TryWrite(ev.Category.Id))
+            throw new InvalidOperationException("Automatic Steam grant queue unavailable.");
+
+        return Task.CompletedTask;
     }
 }

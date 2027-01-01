@@ -24,10 +24,10 @@ public class SteamLink : IDatabaseEntity
     /// <summary>
     /// Initializes a new instance of the <see cref="SteamLink"/> class.
     /// </summary>
-    /// <param name="userId"><see cref="UserId"/>.</param>
-    /// <param name="steamId"><see cref="SteamId"/>.</param>
-    /// <param name="knownGames"><see cref="KnownGames"/>.</param>
-    /// <param name="updateAutomatically"><see cref="UpdateAutomatically"/>.</param>
+    /// <param name="userId">The Discord user ID of the linked member.</param>
+    /// <param name="steamId">The SteamID64 of the associated profile.</param>
+    /// <param name="knownGames">The Steam app IDs from the last successful lookup.</param>
+    /// <param name="updateAutomatically">Whether automatic role grants are enabled for this link.</param>
     public SteamLink(ulong userId, string steamId, List<int> knownGames, bool updateAutomatically)
     {
         UserId = userId;

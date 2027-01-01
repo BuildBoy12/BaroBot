@@ -20,9 +20,9 @@ public interface IEventDispatcher
     event Func<CategoryCreatedEvent, Task>? CategoryCreated;
 
     /// <summary>
-    /// Fires the <see cref="CategoryCreated"/> event when a category is created.
+    /// Notifies subscribers that a category registration has been saved.
     /// </summary>
-    /// <param name="evt">An instance of the <see cref="CategoryCreatedEvent"/> class.</param>
-    /// <returns>>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <param name="evt">The event describing the registered category.</param>
+    /// <returns>A task that completes when notification finishes.</returns>
     Task RaiseCategoryCreatedAsync(CategoryCreatedEvent evt);
 }

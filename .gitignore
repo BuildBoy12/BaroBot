@@ -378,3 +378,4 @@ _site/
 .env.*
 *.env
 artifacts/
+**/.barobot-state/

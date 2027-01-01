@@ -8,7 +8,7 @@
 namespace BaroBot.Commands.CategoryCommands;
 
 using BaroBot.Database.Domain;
-using BaroBot.Events.Events;
+using BaroBot.Services;
 using Discord.Interactions;
 using Discord.WebSocket;
 
@@ -28,6 +28,7 @@ public partial class CategoryCommand
         int gameId)
     {
         await DeferAsync(ephemeral: true);
+        using var lease = await DiscordCreation.EnterGuildAsync(Context.Guild.Id);
         Category? category = await GetCategory(socketCategory, Context.Guild);
         if (category is null)
         {
@@ -35,11 +36,19 @@ public partial class CategoryCommand
             return;
         }
 
-        category.GameId = gameId;
-        await _database.UpdateAsync(category);
+        if (gameId < 0)
+        {
+            await FollowupAsync("The Steam game ID cannot be negative.", ephemeral: true);
+            return;
+        }
 
-        await _eventDispatcher.RaiseCategoryCreatedAsync(new CategoryCreatedEvent(category));
+        category = await _database.SetGameAsync(category, gameId);
+        if (category is null)
+        {
+            await FollowupAsync("This registration was removed or is being cleaned up.", ephemeral: true);
+            return;
+        }
 
-        await FollowupAsync($"Category {category.Name}'s game id is now {category.GameId}", ephemeral: true);
+        await NotifySavedAsync(category, $"Updated the Steam game ID for {category.Name} to {gameId}.");
     }
 }

@@ -26,7 +26,7 @@ internal static class GameRolePolicy
     /// satisfies the required permission and hierarchy checks, or <see langword="null"/> otherwise.
     /// </returns>
     internal static SocketRole? Resolve(SocketGuild guild, Category category) =>
-        DedicatedRole(guild, category, category.SelfAssignable);
+        DedicatedRole(guild, category, category.SelfAssignable && category.PendingAction is null);
 
     /// <summary>
     /// Resolves the role associated with a bot-owned category for administrative operations.
@@ -38,7 +38,7 @@ internal static class GameRolePolicy
     /// satisfies the required permission and hierarchy checks, or <see langword="null"/> otherwise.
     /// </returns>
     internal static SocketRole? ResolveOwned(SocketGuild guild, Category category) =>
-        DedicatedRole(guild, category, category.BotOwned);
+        DedicatedRole(guild, category, category.BotOwned, category.PendingAction is not null);
 
     /// <summary>
     /// Determines whether a user can manage the channel.
@@ -87,10 +87,28 @@ internal static class GameRolePolicy
         role.Position < guild.CurrentUser.Hierarchy && guild.CurrentUser.GuildPermissions.ManageRoles &&
         (caller.Id == guild.OwnerId || role.Position < caller.Hierarchy);
 
-    private static SocketRole? DedicatedRole(SocketGuild guild, Category category, bool approved)
+    /// <summary>Checks that assigning or removing a role cannot change unrelated channel permissions.</summary>
+    /// <param name="permissions">The role overwrite for the channel, if present.</param>
+    /// <param name="inCategory">Whether the channel is the registered parent or one of its children.</param>
+    /// <returns>True for an empty overwrite or a view-only grant inside the category, with no denials.</returns>
+    internal static bool SafeOverwrite(OverwritePermissions? permissions, bool inCategory) =>
+        permissions is not { } rule || (rule.DenyValue == 0 &&
+            (rule.AllowValue == 0 || (inCategory && (rule.AllowValue & ~ViewOnly) == 0)));
+
+    /// <summary>
+    /// Validates the role hierarchy and limits explicit channel grants to visibility within the registered category.
+    /// </summary>
+    /// <param name="guild">The guild whose roles and channels to check.</param>
+    /// <param name="category">The category that identifies the candidate role.</param>
+    /// <param name="approved"><see langword="true"/> when the category permits the requested operation.</param>
+    /// <param name="finishing">Whether confirmed cleanup permits an already removed parent.</param>
+    /// <returns>
+    /// The dedicated game role, or <see langword="null"/> when the guild is unavailable or a safety check fails.
+    /// </returns>
+    private static SocketRole? DedicatedRole(SocketGuild guild, Category category, bool approved, bool finishing = false)
     {
         if (category.GuildId != guild.Id || !((IGuild)guild).Available ||
-            guild.GetCategoryChannel(category.CategoryId) is null ||
+            (!finishing && guild.GetCategoryChannel(category.CategoryId) is null) ||
             guild.GetRole(category.RoleId) is not { } role ||
             !guild.CurrentUser.GuildPermissions.ManageRoles ||
             !SafeRole(approved, role.IsEveryone, role.IsManaged, role.Permissions.RawValue, role.Position, guild.CurrentUser.Hierarchy))
@@ -99,13 +117,9 @@ internal static class GameRolePolicy
         // An approved role may open only its game category and the channels beneath it.
         foreach (var channel in guild.Channels)
         {
-            var allow = channel.GetPermissionOverwrite(role)?.AllowValue ?? 0UL;
-            if (allow == 0)
-                continue;
-
             bool inCategory = channel.Id == category.CategoryId ||
-                (channel is SocketTextChannel text && text.CategoryId == category.CategoryId);
-            if (!inCategory || (allow & ~ViewOnly) != 0)
+                (channel is INestedChannel child && child.CategoryId == category.CategoryId);
+            if (!SafeOverwrite(channel.GetPermissionOverwrite(role), inCategory))
                 return null;
         }
 

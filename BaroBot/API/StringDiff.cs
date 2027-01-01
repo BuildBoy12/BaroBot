@@ -14,9 +14,15 @@ using System.Text;
 /// </summary>
 public static class StringDiff
 {
+    /// <summary>
+    /// Specifies how to highlight a changed word.
+    /// </summary>
     private enum FormatType
     {
+        /// <summary>Marks text added in the edited message.</summary>
         Insert,
+
+        /// <summary>Marks text absent from the edited message.</summary>
         Remove,
     }
 
@@ -63,6 +69,12 @@ public static class StringDiff
         return (formattedSource.ToString().TrimEnd(), formattedCurrent.ToString().TrimEnd());
     }
 
+    /// <summary>
+    /// Highlights a word according to its role in the edit.
+    /// </summary>
+    /// <param name="str">The word to format.</param>
+    /// <param name="formatType">The kind of change to highlight.</param>
+    /// <returns>The word in bold with an underline for an insertion or strikethrough for a removal.</returns>
     private static string Format(string str, FormatType formatType)
     {
         switch (formatType)
