@@ -249,7 +249,9 @@ public sealed class MessageLoggingService(
         started = Stopwatch.GetTimestamp();
         try
         {
-            await target.SendMessageAsync(embed: embed, allowedMentions: AllowedMentions.None,
+            await target.SendMessageAsync(
+                embed: embed,
+                allowedMentions: AllowedMentions.None,
                 options: new RequestOptions { CancelToken = token });
         }
         finally

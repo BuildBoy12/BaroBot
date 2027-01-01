@@ -62,9 +62,11 @@ public partial class CategoryCommand
 
         using var lease = await DiscordCreation.EnterGuildAsync(Context.Guild.Id);
         var updated = await _database.SetAddressAsync(category, ip, resolveOnQuery);
-        await FollowupAsync(updated is null
-            ? "This registration was removed or is being cleaned up."
-            : $"Set the server address to {ip}.", ephemeral: true);
+        await FollowupAsync(
+            updated is null
+                ? "This registration was removed or is being cleaned up."
+                : $"Set the server address to {ip}.",
+            ephemeral: true);
     }
 
     /// <summary>
