@@ -122,7 +122,7 @@ public class StringCollectionJsonType<T> : IUserType
         if (x is not T values)
             return 0;
 
-        var hash = new HashCode();
+        var hash = default(HashCode);
         foreach (string value in values)
             hash.Add(value, StringComparer.Ordinal);
 

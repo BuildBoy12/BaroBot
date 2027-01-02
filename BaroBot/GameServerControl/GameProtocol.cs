@@ -94,8 +94,9 @@ internal static class GameProtocol
             return Unknown;
 
         string state = root.GetProperty("running").GetBoolean()
-            ? $"process running for {seconds / 3600}h {seconds / 60 % 60}m {seconds % 60}s"
+            ? $"process running for {seconds / 3600}h {(seconds / 60) % 60}m {seconds % 60}s"
             : root.GetProperty("installed").GetBoolean() ? "stopped" : "not installed";
+
         string track = string.IsNullOrEmpty(branch) ? string.Empty : $" on `{branch}`";
         string status = $"**{title}**{track} — {state}. Game port {binding}. Last manual request — {action} ({result}).";
         if (!root.TryGetProperty("automation", out var schedule))
