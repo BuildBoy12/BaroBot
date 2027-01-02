@@ -1,0 +1,24 @@
+name = "island"
+game = "rust"
+guild = "111111111111111111"
+operators = ["222222222222222222"]
+console = ["222222222222222222"]
+steamcmd = "/usr/games/steamcmd"
+port = 28015
+rcon_port = 28016 # Host loopback only. Never publish this port.
+query_port = 28017
+server_name = "Island"
+max_players = 20
+world_size = 3500
+seed = 12345
+resume_on_boot = false
+allowed_branches = ["public"]
+default_branch = "public"
+
+# Opt in on this host. Discord operators can then pause or resume checks.
+[auto_update]
+enabled = false
+interval_minutes = 30
+window = "04:00-06:00" # Local HH:MM-HH:MM or "always".
+timezone = "America/New_York"
+restart_running = true # Set false to update only stopped servers.

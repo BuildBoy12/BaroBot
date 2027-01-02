@@ -1,0 +1,11 @@
+name = "survival"
+game = "minecraft"
+guild = "111111111111111111"
+operators = ["222222222222222222"]
+console = ["222222222222222222"]
+port = 25565
+version = "release" # Pin a release ID for production. Changing this file requires a unit restart.
+java = "/usr/bin/java"
+heap_mib = 4096
+accept_eula = false # Only the server operator can opt in after reviewing the Minecraft EULA.
+resume_on_boot = false

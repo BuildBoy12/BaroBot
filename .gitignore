@@ -379,3 +379,6 @@ _site/
 *.env
 artifacts/
 **/.barobot-state/
+**/game-secrets/
+**/__pycache__/
+*.pyc

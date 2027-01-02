@@ -1,5 +1,6 @@
 ﻿FROM mcr.microsoft.com/dotnet/runtime:11.0 AS base
 ENV BAROBOT_STATE_DIR=/var/lib/barobot
+RUN apt-get update && apt-get install -y --no-install-recommends openssh-client && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p /var/lib/barobot/quote-deletes && chown -R "$APP_UID" /var/lib/barobot
 USER $APP_UID
 WORKDIR /app
