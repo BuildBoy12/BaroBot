@@ -1,12 +1,12 @@
-# BaroBot 1.1.0
+# BaroBot 2.1.0
 
 A Discord.Net bot for game categories, self-service roles, per-server Steam links, temporary voice rooms, moderation logs and random quotes. It targets .NET 11 and uses NHibernate with MySQL 8.
 
 ## Complete source package
 
-Open `BaroBot.sln` in Rider. This tree includes the 1.1.0 fixes, MySQL mapping corrections, Discord server commands and GameHost v3. All previous patches are already applied. Extract into a fresh folder to avoid retaining obsolete source files from an earlier version. Keep deployment secrets, private keys and production data separate.
+Open `BaroBot.sln` in Rider. This tree includes the 2.1.0 fixes, MySQL mapping corrections, Discord server commands and GameHost v3. All previous patches are already applied. Extract into a fresh folder to avoid retaining obsolete source files from an earlier version. Keep deployment secrets, private keys and production data separate.
 
-- [BaroBot 1.1.0 release notes](docs/BaroBot-1.1.0-Release-Notes.md) cover the base release. For current database instructions, use [Database setup and migration](#database-setup-and-migration) below.
+- [BaroBot 2.1.0 release notes](docs/BaroBot-2.1.0-Release-Notes.md) cover the base release. For current database instructions, use [Database setup and migration](#database-setup-and-migration) below.
 - [GameHost v3 setup](GameHost/README.md) covers Minecraft Java, SCP: Secret Laboratory, Barotrauma and Rust. It includes branch selection, opt-in Steam updates and the procedure for adding providers. Set `BAROBOT_GAME_HOSTS_FILE` on the bot to point to your private inventory.
 - [Public hosting and SCP:SL replacement](docs/BaroBot-Public-Cutover.md) covers port forwarding, migration and rollback. Follow this guide before using `/server create` on a replacement host. That command installs and starts a new instance. Transfer your existing server data separately.
 
@@ -67,10 +67,10 @@ BAROBOT_GUILD_RETENTION_DAYS=30
 The example assumes a Docker network called `barobot` shared with MySQL. Put the settings above in a private file, one `NAME=value` per line. Use separate volumes and credentials for staging and production. Keep `BAROBOT_STATE_DIR` at the image default for the mount below.
 
 ```sh
-docker build -t barobot:1.1.0 .
+docker build -t barobot:2.1.0 .
 docker volume create barobot-staging-state
 docker run --rm --network barobot --env-file /absolute/private/path/barobot-staging.env \
-  --mount type=volume,src=barobot-staging-state,dst=/var/lib/barobot barobot:1.1.0
+  --mount type=volume,src=barobot-staging-state,dst=/var/lib/barobot barobot:2.1.0
 ```
 
 For a bind mount, grant write access to the image's non-root app user. Keep the volume across container replacement. A pending deletion journal belongs to its original database. Do not share it across installations.
