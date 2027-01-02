@@ -31,7 +31,6 @@ public sealed class RentGeneratorService(
     private readonly RentalCooldown _cooldown = new();
     private readonly Channel<VoiceChange>[] _changes = Enumerable.Range(0, 8)
         .Select(_ => Channel.CreateBounded<VoiceChange>(256)).ToArray();
-
     private readonly Channel<FailedRoom> _failedRooms = Channel.CreateBounded<FailedRoom>(128);
     private readonly Channel<bool> _ready = Channel.CreateBounded<bool>(1);
     private readonly SemaphoreSlim[] _gates = Enumerable.Range(0, 32).Select(_ => new SemaphoreSlim(1, 1)).ToArray();

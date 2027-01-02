@@ -1,0 +1,22 @@
+name = "lab"
+game = "scpsl"
+guild = "111111111111111111"
+operators = ["222222222222222222"]
+console = ["222222222222222222"]
+port = 7777
+steamcmd = "/usr/games/steamcmd"
+stop_line = "quit" # Check this against your version of LocalAdmin before enabling updates.
+resume_on_boot = false
+
+# Example only. Add exact current names from Steam for app 996560 to opt in.
+# allowed_branches = ["public", "publicbeta"]
+allowed_branches = ["public"]
+default_branch = "public"
+
+# Opt in on this host. Discord operators can then pause or resume checks.
+[auto_update]
+enabled = false
+interval_minutes = 30
+window = "04:00-06:00" # Local HH:MM-HH:MM or "always".
+timezone = "America/New_York"
+restart_running = true # Set false to update only stopped servers.

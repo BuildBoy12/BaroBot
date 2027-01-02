@@ -60,10 +60,10 @@ public sealed class QuoteRecoveryTests : IDisposable
                     return Task.CompletedTask;
                 },
                 item =>
-                {
-                    restored.RemoveAll(old => old.Key == item.Key);
-                    committed.TrySetResult();
-                },
+            {
+                restored.RemoveAll(old => old.Key == item.Key);
+                committed.TrySetResult();
+            },
                 CancellationToken.None);
 
             await committed.Task.WaitAsync(_timeout);

@@ -1,0 +1,43 @@
+[Unit]
+Description=BaroBot game supervisor for %i
+Requires=baro@%i.socket
+After=baro@%i.socket network-online.target
+Wants=network-online.target
+StartLimitBurst=3
+StartLimitIntervalSec=180
+
+[Service]
+User=baro-%i
+Group=baro-%i
+StateDirectory=baro-%i
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/baro-%i
+Environment=HOME=/var/lib/baro-%i TERM=xterm
+UMask=0077
+ExecStart=/usr/bin/python3 -I /opt/barohost/worker.py /etc/barohost/%i.toml
+Restart=on-failure
+RestartSec=10
+KillMode=mixed
+TimeoutStopSec=100
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+MemoryMax=8G
+CPUQuota=400%
+TasksMax=768
+
+[Install]
+WantedBy=multi-user.target

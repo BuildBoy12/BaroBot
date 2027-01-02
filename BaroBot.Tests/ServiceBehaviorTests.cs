@@ -173,16 +173,6 @@ public sealed class ServiceBehaviorTests
     public Task ConcurrentCategoryUpdatesPreserveIndependentFields() =>
         WithCategoryAsync(async (database, original) =>
         {
-            await Task.WhenAll(Edit(true), Edit(false));
-            var row = await database.FetchOneAsync<Category>(x => x.Id == original.Id);
-            Assert.NotNull(row);
-            Assert.Equal("example.org", row.Ip);
-            Assert.True(row.ResolveIpOnQuery);
-            Assert.Equal(42, row.GameId);
-            Assert.True(row.Revision > original.Revision);
-            Assert.Null(await database.BeginCleanupAsync(original, "outdated"));
-            return;
-
             async Task Edit(bool address)
             {
                 using var lease = await DiscordCreation.EnterGuildAsync(original.GuildId);
@@ -191,6 +181,15 @@ public sealed class ServiceBehaviorTests
                     : await database.SetGameAsync(original, 42);
                 Assert.NotNull(result);
             }
+
+            await Task.WhenAll(Edit(true), Edit(false));
+            var row = await database.FetchOneAsync<Category>(x => x.Id == original.Id);
+            Assert.NotNull(row);
+            Assert.Equal("example.org", row.Ip);
+            Assert.True(row.ResolveIpOnQuery);
+            Assert.Equal(42, row.GameId);
+            Assert.True(row.Revision > original.Revision);
+            Assert.Null(await database.BeginCleanupAsync(original, "outdated"));
         });
 
     /// <summary>Ensures a confirmed cleanup plan survives new sessions and blocks ordinary edits.</summary>

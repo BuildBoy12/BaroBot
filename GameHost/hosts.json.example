@@ -1,0 +1,42 @@
+[
+  {
+    "GuildId": 111111111111111111,
+    "Name": "survival",
+    "Address": "10.60.0.10",
+    "Port": 22,
+    "KeyPath": "/run/game-secrets/survival",
+    "KnownHostsPath": "/run/game-secrets/known_hosts",
+    "Operators": [222222222222222222],
+    "ConsoleUsers": [222222222222222222]
+  },
+  {
+    "GuildId": 111111111111111111,
+    "Name": "lab",
+    "Address": "10.60.0.10",
+    "Port": 22,
+    "KeyPath": "/run/game-secrets/lab",
+    "KnownHostsPath": "/run/game-secrets/known_hosts",
+    "Operators": [222222222222222222],
+    "ConsoleUsers": [222222222222222222]
+  },
+  {
+    "GuildId": 111111111111111111,
+    "Name": "europa",
+    "Address": "10.60.0.10",
+    "Port": 22,
+    "KeyPath": "/run/game-secrets/europa",
+    "KnownHostsPath": "/run/game-secrets/known_hosts",
+    "Operators": [222222222222222222],
+    "ConsoleUsers": [222222222222222222]
+  },
+  {
+    "GuildId": 111111111111111111,
+    "Name": "island",
+    "Address": "10.60.0.10",
+    "Port": 22,
+    "KeyPath": "/run/game-secrets/island",
+    "KnownHostsPath": "/run/game-secrets/known_hosts",
+    "Operators": [222222222222222222],
+    "ConsoleUsers": [222222222222222222]
+  }
+]

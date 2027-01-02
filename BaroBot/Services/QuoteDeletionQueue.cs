@@ -28,7 +28,6 @@ internal sealed class QuoteDeletionQueue(
     private const int MaxWaiters = 64;
     private readonly Channel<QuoteDelete> _incoming = Channel.CreateBounded<QuoteDelete>(
         new BoundedChannelOptions(WriterCapacity) { SingleReader = true });
-
     private readonly Channel<bool> _signals = Channel.CreateBounded<bool>(1);
     private readonly CancellationTokenSource _stopping = new();
     private readonly Lock _sync = new();
@@ -360,13 +359,8 @@ internal sealed class QuoteDeletionQueue(
     private async Task PersistAsync(QuoteDelete entry, bool replace)
     {
         string path = Path.Combine(directory, $"{entry.Key:N}.pending");
-        await using (var file = new FileStream(
-            path + ".tmp",
-            FileMode.Create,
-            FileAccess.Write,
-            FileShare.None,
-            4096,
-            FileOptions.Asynchronous | FileOptions.WriteThrough))
+        await using (var file = new FileStream(path + ".tmp", FileMode.Create, FileAccess.Write, FileShare.None,
+            4096, FileOptions.Asynchronous | FileOptions.WriteThrough))
         {
             await JsonSerializer.SerializeAsync(file, entry);
             await file.FlushAsync();

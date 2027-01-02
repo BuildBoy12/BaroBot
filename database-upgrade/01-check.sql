@@ -24,3 +24,11 @@ SELECT CategoryId, COUNT(*) AS Copies FROM Category GROUP BY CategoryId HAVING C
 SELECT RoleId, COUNT(*) AS Copies FROM Category GROUP BY RoleId HAVING COUNT(*) > 1;
 SELECT GuildId, UserId, COUNT(*) AS Copies FROM SteamLink GROUP BY GuildId, UserId HAVING COUNT(*) > 1;
 SELECT MessageId, COUNT(*) AS Copies FROM QuoteMessage GROUP BY MessageId HAVING COUNT(*) > 1;
+
+-- Every unique key participates in duplicate-key handling, even if it is invisible.
+-- Expect zero rows. Review conflicting indexes manually before starting the bot.
+SELECT INDEX_NAME, GROUP_CONCAT(COALESCE(COLUMN_NAME, '<expression>') ORDER BY SEQ_IN_INDEX) AS IndexedColumns
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'QuoteMessage' AND NON_UNIQUE = 0
+GROUP BY INDEX_NAME
+HAVING SUM(CASE WHEN COLUMN_NAME = 'MessageId' AND SUB_PART IS NULL THEN 1 ELSE 0 END) = 0;

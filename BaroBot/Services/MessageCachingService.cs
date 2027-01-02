@@ -451,13 +451,11 @@ public sealed class MessageCachingService : BackgroundService
             // Use the original Discord page for pagination, even if every ID was deleted.
             cursor = next.Max();
             if ((ids.Count - originalCount) % 5000 == 0)
-            {
                 _logger.LogInformation(
                     "Quote index {ChannelId} scanned {MessageCount:N0} IDs after {ElapsedSeconds:F1}s.",
                     scan.ChannelId,
                     ids.Count,
                     timer.Elapsed.TotalSeconds);
-            }
 
             if (next.Length < PageSize)
                 break;

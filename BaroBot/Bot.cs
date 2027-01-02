@@ -8,6 +8,7 @@
 using BaroBot;
 using BaroBot.Database.UserTypes;
 using BaroBot.Events;
+using BaroBot.GameServerControl;
 using BaroBot.Services;
 using Discord;
 using Discord.Interactions;
@@ -43,6 +44,7 @@ void ConfigureServices(IServiceCollection serviceCollection)
         .AddSingleton(new InteractionService(client, new InteractionServiceConfig { DefaultRunMode = RunMode.Async }))
         .AddSingleton<EnvironmentConfig>()
         .AddSingleton<GuildPolicy>()
+        .AddSingleton<GameFleet>()
         .AddSingleton<CommandCatalog>()
         .AddSingleton<DatabaseService>()
         .AddSingleton<SteamLinkService>()
